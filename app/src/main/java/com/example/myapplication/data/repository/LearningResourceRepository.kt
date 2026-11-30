@@ -50,11 +50,35 @@ class LearningResourceRepository(context: Context) {
             "Algorithms"
         )
 
+        val topicAliasMap: Map<String, String> = mapOf(
+            "arrays_memory" to "array",
+            "arrays" to "array",
+            "linked_lists" to "linked_list",
+            "stacks" to "stack",
+            "queues" to "queue",
+            "trees" to "tree",
+            "binary_trees" to "binary_tree",
+            "graphs" to "graph",
+            "hashing" to "hash_table",
+            "hashmap" to "hash_table",
+            "hash_map" to "hash_table",
+            "breadth_first_search" to "bfs",
+            "breadth_first_search_bfs" to "bfs",
+            "depth_first_search" to "dfs",
+            "depth_first_search_dfs" to "dfs",
+            "greedy" to "greedy_algorithm",
+            "greedy_algorithms" to "greedy_algorithm",
+            "dp" to "dynamic_programming",
+            "quicksort" to "quick_sort",
+            "mergesort" to "merge_sort"
+        )
+
         fun normalizeTopicQuery(raw: String): String {
-            return raw.trim()
+            val slug = raw.trim()
                 .lowercase()
                 .replace(Regex("[^a-z0-9]+"), "_")
                 .trim('_')
+            return topicAliasMap[slug] ?: slug
         }
 
         fun isSafeExternalUrl(url: String?): Boolean {

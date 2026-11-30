@@ -178,12 +178,14 @@ class LearningResourceViewModel(application: Application) : AndroidViewModel(app
             category: String?
         ): List<LearningResourceTopicDto> {
             val q = query.trim().lowercase()
+            val normalizedQ = LearningResourceRepository.normalizeTopicQuery(query)
             return allTopics.filter { topic ->
                 val matchesCategory = category == null || topic.category.equals(category, ignoreCase = true)
                 val matchesQuery = q.isEmpty() ||
                     topic.name.lowercase().contains(q) ||
                     topic.slug.lowercase().contains(q) ||
-                    topic.category.lowercase().contains(q)
+                    topic.category.lowercase().contains(q) ||
+                    (normalizedQ.isNotEmpty() && topic.slug == normalizedQ)
                 matchesCategory && matchesQuery
             }
         }

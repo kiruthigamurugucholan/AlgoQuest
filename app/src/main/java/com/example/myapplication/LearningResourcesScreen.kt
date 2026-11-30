@@ -52,6 +52,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +60,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.model.response.CuratedExampleOutputDto
+import com.example.myapplication.data.model.response.CuratedPracticeQuestionsDto
+import com.example.myapplication.data.model.response.CuratedPythonImplementationDto
+import com.example.myapplication.data.model.response.CuratedRealLifeAnalogyDto
+import com.example.myapplication.data.model.response.CuratedStepByStepExampleDto
 import com.example.myapplication.data.model.response.LearningResourceDto
 import com.example.myapplication.data.model.response.LearningResourceTopicDto
 import com.example.myapplication.data.repository.LearningResourceRepository
@@ -1036,6 +1042,7 @@ private fun ResourceLearningDetailView(
     val cleanResource = remember(resource) {
         LearningResourceTextFormatter.formatResource(resource)
     }
+    val curated = cleanResource.curatedLesson
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1068,7 +1075,7 @@ private fun ResourceLearningDetailView(
                         purpleSoft
                     )
                     ResBadge(
-                        cleanResource.sourceName.ifBlank { "CURATED RESOURCE" }.uppercase(),
+                        if (curated != null) "CURATED LESSON" else cleanResource.sourceName.ifBlank { "CURATED RESOURCE" }.uppercase(),
                         cyan.copy(alpha = 0.14f),
                         cyan
                     )
@@ -1092,7 +1099,7 @@ private fun ResourceLearningDetailView(
             )
 
             Text(
-                text = "Comprehensive In-App Study Guide",
+                text = if (curated != null) "Curated AlgoQuest Comprehensive Lesson" else "Comprehensive In-App Study Guide",
                 style = TextStyle(
                     fontFamily = ResInter,
                     fontSize = 12.sp,
@@ -1122,9 +1129,10 @@ private fun ResourceLearningDetailView(
                     color = textPrimary
                 )
             )
+            val introText = curated?.introduction?.definition?.ifBlank { cleanResource.description } ?: cleanResource.description
             Text(
                 text = buildFormattedResourceText(
-                    text = cleanResource.description,
+                    text = introText,
                     mathColor = cyan
                 ),
                 style = TextStyle(
@@ -1134,6 +1142,48 @@ private fun ResourceLearningDetailView(
                     color = textSecondary
                 )
             )
+
+            curated?.introduction?.prerequisite?.let { prereq ->
+                if (prereq.isNotBlank()) {
+                    val prereqShape = RoundedCornerShape(12.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(prereqShape)
+                            .background(fieldBg)
+                            .border(1.dp, gold.copy(alpha = 0.35f), prereqShape)
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "PREREQUISITE:",
+                            style = TextStyle(
+                                fontFamily = ResMono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                color = gold
+                            )
+                        )
+                        Text(
+                            text = prereq,
+                            style = TextStyle(
+                                fontFamily = ResInter,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = textPrimary
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Real-Life Analogy Card (Curated)
+        curated?.realLifeAnalogy?.let { analogy ->
+            RealLifeAnalogyCard(analogy)
         }
 
         // 3. Time & Space Complexity Card (Only if supported by retrieved content)
@@ -1265,8 +1315,10 @@ private fun ResourceLearningDetailView(
             }
         }
 
-        // 5. Step-by-Step Explanation Card (Only if supported by retrieved content)
-        if (cleanResource.stepByStep.isNotEmpty()) {
+        // 5. Step-by-Step Explanation Card
+        if (curated?.stepByStepExample != null && curated.stepByStepExample.iterations.isNotEmpty()) {
+            StepByStepIterationsCard(curated.stepByStepExample)
+        } else if (cleanResource.stepByStep.isNotEmpty()) {
             val stepShape = RoundedCornerShape(18.dp)
             Column(
                 modifier = Modifier
@@ -1365,6 +1417,8 @@ private fun ResourceLearningDetailView(
                 ) {
                     Text(
                         text = cleanResource.pseudocode,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        softWrap = false,
                         style = TextStyle(
                             fontFamily = ResMono,
                             fontSize = 12.5.sp,
@@ -1374,6 +1428,16 @@ private fun ResourceLearningDetailView(
                     )
                 }
             }
+        }
+
+        // Curated Python Implementation Card
+        curated?.pythonImplementation?.let { pyImpl ->
+            CuratedPythonCodeCard(pyImpl)
+        }
+
+        // Curated Example Output Card
+        curated?.exampleOutput?.let { exOutput ->
+            ExampleOutputCard(exOutput)
         }
 
         // 7. Important Terminology & Keywords Card (Only if supported by retrieved content)
@@ -1536,7 +1600,10 @@ private fun ResourceLearningDetailView(
         }
 
         // 10. Detailed Study Notes (Full Content Paragraphs)
-        if (cleanResource.content.isNotEmpty()) {
+        // For curated lessons, dedicated structured cards (Introduction, Analogy, Complexity, Mechanism, Step-by-Step, Code, Practice)
+        // already provide complete educational coverage. Study Notes are omitted for curated lessons to eliminate redundancy,
+        // while preserving the full content section for non-curated scraped topics.
+        if (curated == null && cleanResource.content.isNotEmpty()) {
             val contShape = RoundedCornerShape(18.dp)
             Column(
                 modifier = Modifier
@@ -1674,6 +1741,11 @@ private fun ResourceLearningDetailView(
             }
         }
 
+        // Curated Practice & Interview Questions Card
+        curated?.practiceQuestions?.let { pq ->
+            CuratedPracticeQuestionsCard(pq)
+        }
+
         // 12. Optional Source Attribution Card (Display-only reference information; NEVER opens external browser)
         if (cleanResource.sourceUrl.isNotBlank()) {
             val srcShape = RoundedCornerShape(14.dp)
@@ -1764,6 +1836,739 @@ private fun ResourceLearningDetailView(
                         color = Color.White
                     )
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RealLifeAnalogyCard(analogy: CuratedRealLifeAnalogyDto) {
+    val cardBg = ResCardBg
+    val fieldBg = ResFieldBg
+    val border = ResBorder
+    val textPrimary = ResTextPrimary
+    val textSecondary = ResTextSecondary
+    val cyan = ResCyan
+    val purple = ResPurple
+    val purpleSoft = ResPurpleSoft
+
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg)
+            .border(1.dp, border, shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ResBadge("REAL-LIFE ANALOGY", purple.copy(alpha = 0.16f), purpleSoft)
+        if (analogy.title.isNotBlank()) {
+            Text(
+                text = analogy.title,
+                style = TextStyle(
+                    fontFamily = ResPoppins,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.5.sp,
+                    color = textPrimary
+                )
+            )
+        }
+
+        if (analogy.scenario.isNotBlank()) {
+            val scenarioShape = RoundedCornerShape(12.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(scenarioShape)
+                    .background(fieldBg)
+                    .border(1.dp, purpleSoft.copy(alpha = 0.35f), scenarioShape)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "SCENARIO:",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = purpleSoft
+                    )
+                )
+                Text(
+                    text = analogy.scenario,
+                    style = TextStyle(
+                        fontFamily = ResInter,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        color = textPrimary
+                    )
+                )
+            }
+        }
+
+        if (analogy.explanation.isNotBlank()) {
+            Text(
+                text = buildFormattedResourceText(analogy.explanation, cyan),
+                style = TextStyle(
+                    fontFamily = ResInter,
+                    fontSize = 14.sp,
+                    lineHeight = 23.sp,
+                    color = textSecondary
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepByStepIterationsCard(stepExample: CuratedStepByStepExampleDto) {
+    val cardBg = ResCardBg
+    val activeCardBg = ResActiveCardBg
+    val fieldBg = ResFieldBg
+    val border = ResBorder
+    val textPrimary = ResTextPrimary
+    val textSecondary = ResTextSecondary
+    val textMuted = ResTextMuted
+    val cyan = ResCyan
+    val purple = ResPurple
+    val purpleSoft = ResPurpleSoft
+    val green = ResGreen
+
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg)
+            .border(1.dp, border, shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ResBadge("STEP-BY-STEP WALKTHROUGH", cyan.copy(alpha = 0.14f), cyan)
+            if (stepExample.iterations.isNotEmpty()) {
+                Text(
+                    text = "${stepExample.iterations.size} Iterations",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontSize = 10.5.sp,
+                        color = textMuted
+                    )
+                )
+            }
+        }
+
+        Text(
+            text = "Detailed Algorithm Trace",
+            style = TextStyle(
+                fontFamily = ResPoppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.5.sp,
+                color = textPrimary
+            )
+        )
+
+        // Array & Target Header Box
+        val headerBoxShape = RoundedCornerShape(12.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(headerBoxShape)
+                .background(fieldBg)
+                .border(1.dp, border, headerBoxShape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "TARGET VALUE",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.5.sp,
+                        color = cyan
+                    )
+                )
+                Text(
+                    text = "${stepExample.target}",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = cyan
+                    )
+                )
+            }
+
+            if (stepExample.array.isNotEmpty()) {
+                Text(
+                    text = "INPUT ARRAY",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.5.sp,
+                        color = textMuted
+                    )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    stepExample.array.forEachIndexed { idx, value ->
+                        val isTarget = (value == stepExample.target)
+                        val chipShape = RoundedCornerShape(6.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(chipShape)
+                                .background(if (isTarget) cyan.copy(alpha = 0.2f) else activeCardBg)
+                                .border(1.dp, if (isTarget) cyan else border, chipShape)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "$value",
+                                    style = TextStyle(
+                                        fontFamily = ResMono,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = if (isTarget) cyan else textPrimary
+                                    )
+                                )
+                                Text(
+                                    text = "[$idx]",
+                                    style = TextStyle(
+                                        fontFamily = ResMono,
+                                        fontSize = 9.sp,
+                                        color = textMuted
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Iteration Cards
+        stepExample.iterations.forEach { it ->
+            val itShape = RoundedCornerShape(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(itShape)
+                    .background(activeCardBg)
+                    .border(1.dp, border, itShape)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ResBadge("ITERATION ${it.iterationNumber}", purple.copy(alpha = 0.16f), purpleSoft)
+                    Text(
+                        text = "mid = ${it.mid} · val = ${it.middleValue}",
+                        style = TextStyle(
+                            fontFamily = ResMono,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = cyan
+                        )
+                    )
+                }
+
+                // Pointer indicators
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "low = ${it.low}",
+                        style = TextStyle(fontFamily = ResMono, fontSize = 11.5.sp, color = textSecondary)
+                    )
+                    Text(
+                        text = "mid = ${it.mid} [val: ${it.middleValue}]",
+                        style = TextStyle(fontFamily = ResMono, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = cyan)
+                    )
+                    Text(
+                        text = "high = ${it.high}",
+                        style = TextStyle(fontFamily = ResMono, fontSize = 11.5.sp, color = textSecondary)
+                    )
+                }
+
+                if (it.comparison.isNotBlank()) {
+                    Text(
+                        text = buildFormattedResourceText("Comparison: ${it.comparison}", cyan),
+                        style = TextStyle(
+                            fontFamily = ResInter,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = textPrimary
+                        )
+                    )
+                }
+
+                if (it.decision.isNotBlank()) {
+                    Text(
+                        text = buildFormattedResourceText("Decision: ${it.decision}", purpleSoft),
+                        style = TextStyle(
+                            fontFamily = ResInter,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = textSecondary
+                        )
+                    )
+                }
+
+                if (it.nextRange.isNotBlank()) {
+                    Text(
+                        text = "Next Range: ${it.nextRange}",
+                        style = TextStyle(
+                            fontFamily = ResMono,
+                            fontSize = 11.5.sp,
+                            color = textMuted
+                        )
+                    )
+                }
+            }
+        }
+
+        // Final Result Box
+        if (stepExample.finalResult.isNotBlank()) {
+            val resShape = RoundedCornerShape(12.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(resShape)
+                    .background(green.copy(alpha = 0.12f))
+                    .border(1.dp, green.copy(alpha = 0.45f), resShape)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(green)
+                )
+                Text(
+                    text = stepExample.finalResult,
+                    style = TextStyle(
+                        fontFamily = ResPoppins,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        color = textPrimary
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CuratedPythonCodeCard(pyImpl: CuratedPythonImplementationDto) {
+    val cardBg = ResCardBg
+    val activeCardBg = ResActiveCardBg
+    val fieldBg = ResFieldBg
+    val border = ResBorder
+    val textPrimary = ResTextPrimary
+    val textSecondary = ResTextSecondary
+    val cyan = ResCyan
+    val purple = ResPurple
+    val purpleSoft = ResPurpleSoft
+
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg)
+            .border(1.dp, border, shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ResBadge("PYTHON IMPLEMENTATION", purple.copy(alpha = 0.16f), purpleSoft)
+        Text(
+            text = "Clean Iterative Implementation",
+            style = TextStyle(
+                fontFamily = ResPoppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.5.sp,
+                color = textPrimary
+            )
+        )
+
+        val codeBoxShape = RoundedCornerShape(12.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(codeBoxShape)
+                .background(fieldBg)
+                .border(1.dp, border, codeBoxShape)
+                .padding(14.dp)
+        ) {
+            Text(
+                text = pyImpl.code,
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                softWrap = false,
+                style = TextStyle(
+                    fontFamily = ResMono,
+                    fontSize = 12.5.sp,
+                    lineHeight = 19.sp,
+                    color = cyan
+                )
+            )
+        }
+
+        if (pyImpl.lineByLineExplanation.isNotEmpty()) {
+            Text(
+                text = "Line-by-Line Breakdown",
+                style = TextStyle(
+                    fontFamily = ResPoppins,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    color = textPrimary
+                )
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                pyImpl.lineByLineExplanation.forEachIndexed { idx, lineNote ->
+                    val noteShape = RoundedCornerShape(10.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(noteShape)
+                            .background(activeCardBg)
+                            .border(1.dp, border, noteShape)
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(purpleSoft.copy(alpha = 0.16f))
+                                .border(1.dp, purpleSoft.copy(alpha = 0.4f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${idx + 1}",
+                                style = TextStyle(
+                                    fontFamily = ResMono,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    color = purpleSoft
+                                )
+                            )
+                        }
+                        Text(
+                            text = buildFormattedResourceText(lineNote, cyan),
+                            style = TextStyle(
+                                fontFamily = ResInter,
+                                fontSize = 13.sp,
+                                lineHeight = 19.5.sp,
+                                color = textSecondary
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExampleOutputCard(exOutput: CuratedExampleOutputDto) {
+    val cardBg = ResCardBg
+    val activeCardBg = ResActiveCardBg
+    val fieldBg = ResFieldBg
+    val border = ResBorder
+    val textPrimary = ResTextPrimary
+    val textSecondary = ResTextSecondary
+    val cyan = ResCyan
+    val green = ResGreen
+    val gold = ResGold
+
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg)
+            .border(1.dp, border, shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ResBadge("EXAMPLE OUTPUT", cyan.copy(alpha = 0.14f), cyan)
+        Text(
+            text = "Demonstration & Verification",
+            style = TextStyle(
+                fontFamily = ResPoppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.5.sp,
+                color = textPrimary
+            )
+        )
+
+        if (exOutput.demonstrationCode.isNotBlank()) {
+            val codeBoxShape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(codeBoxShape)
+                    .background(fieldBg)
+                    .border(1.dp, border, codeBoxShape)
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = exOutput.demonstrationCode,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    softWrap = false,
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        color = textSecondary
+                    )
+                )
+            }
+        }
+
+        exOutput.targetFoundExample?.let { found ->
+            val foundShape = RoundedCornerShape(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(foundShape)
+                    .background(activeCardBg)
+                    .border(1.dp, green.copy(alpha = 0.4f), foundShape)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ResBadge("TARGET PRESENT", green.copy(alpha = 0.16f), green)
+                    Text(
+                        text = "Target: ${found.target}",
+                        style = TextStyle(fontFamily = ResMono, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = green)
+                    )
+                }
+                Text(
+                    text = found.output,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    softWrap = false,
+                    style = TextStyle(fontFamily = ResMono, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = textPrimary)
+                )
+            }
+        }
+
+        exOutput.targetNotFoundExample?.let { notFound ->
+            val notFoundShape = RoundedCornerShape(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(notFoundShape)
+                    .background(activeCardBg)
+                    .border(1.dp, gold.copy(alpha = 0.4f), notFoundShape)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ResBadge("TARGET ABSENT", gold.copy(alpha = 0.16f), gold)
+                    Text(
+                        text = "Target: ${notFound.target}",
+                        style = TextStyle(fontFamily = ResMono, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = gold)
+                    )
+                }
+                Text(
+                    text = notFound.output,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    softWrap = false,
+                    style = TextStyle(fontFamily = ResMono, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = textPrimary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CuratedPracticeQuestionsCard(practice: CuratedPracticeQuestionsDto) {
+    val cardBg = ResCardBg
+    val activeCardBg = ResActiveCardBg
+    val border = ResBorder
+    val textPrimary = ResTextPrimary
+    val textSecondary = ResTextSecondary
+    val textMuted = ResTextMuted
+    val cyan = ResCyan
+    val purpleSoft = ResPurpleSoft
+    val green = ResGreen
+    val gold = ResGold
+
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg)
+            .border(1.dp, border, shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ResBadge("PRACTICE QUESTIONS", gold.copy(alpha = 0.16f), gold)
+            val totalQs = practice.easy.size + practice.medium.size
+            if (totalQs > 0) {
+                Text(
+                    text = "$totalQs Questions",
+                    style = TextStyle(
+                        fontFamily = ResMono,
+                        fontSize = 10.5.sp,
+                        color = textMuted
+                    )
+                )
+            }
+        }
+
+        Text(
+            text = "Self-Study & Conceptual Mastery",
+            style = TextStyle(
+                fontFamily = ResPoppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.5.sp,
+                color = textPrimary
+            )
+        )
+
+        if (practice.note.isNotBlank()) {
+            Text(
+                text = practice.note,
+                style = TextStyle(
+                    fontFamily = ResInter,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 12.sp,
+                    color = textMuted
+                )
+            )
+        }
+
+        if (practice.easy.isNotEmpty()) {
+            ResBadge("EASY LEVEL", green.copy(alpha = 0.16f), green)
+            practice.easy.forEach { q ->
+                val qShape = RoundedCornerShape(12.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(qShape)
+                        .background(activeCardBg)
+                        .border(1.dp, border, qShape)
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(green.copy(alpha = 0.16f))
+                            .border(1.dp, green.copy(alpha = 0.4f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Q${q.questionNumber}",
+                            style = TextStyle(
+                                fontFamily = ResMono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = green
+                            )
+                        )
+                    }
+                    Text(
+                        text = buildFormattedResourceText(q.question, cyan),
+                        style = TextStyle(
+                            fontFamily = ResInter,
+                            fontSize = 13.5.sp,
+                            lineHeight = 21.sp,
+                            color = textPrimary
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        if (practice.medium.isNotEmpty()) {
+            ResBadge("MEDIUM LEVEL", purpleSoft.copy(alpha = 0.16f), purpleSoft)
+            practice.medium.forEach { q ->
+                val qShape = RoundedCornerShape(12.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(qShape)
+                        .background(activeCardBg)
+                        .border(1.dp, border, qShape)
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(purpleSoft.copy(alpha = 0.16f))
+                            .border(1.dp, purpleSoft.copy(alpha = 0.4f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Q${q.questionNumber}",
+                            style = TextStyle(
+                                fontFamily = ResMono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = purpleSoft
+                            )
+                        )
+                    }
+                    Text(
+                        text = buildFormattedResourceText(q.question, cyan),
+                        style = TextStyle(
+                            fontFamily = ResInter,
+                            fontSize = 13.5.sp,
+                            lineHeight = 21.sp,
+                            color = textPrimary
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }

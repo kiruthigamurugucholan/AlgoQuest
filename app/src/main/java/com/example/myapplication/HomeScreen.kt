@@ -80,6 +80,7 @@ fun HomeScreen(
     onContinueQuest: () -> Unit = {},
     onQuestMap: () -> Unit = {},
     onOpenChapter: () -> Unit = {},
+    onOpenQuizHub: () -> Unit = {},
     onAskAi: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenVisualizer: () -> Unit = {},
@@ -464,6 +465,161 @@ fun HomeScreen(
                             fontFamily = Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.5.sp,
+                            color = Color.White
+                        )
+                    )
+                }
+            }
+
+            // Quiz Zone Card
+            val quizZoneShape = RoundedCornerShape(16.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(quizZoneShape)
+                    .background(QuestCardBg)
+                    .border(
+                        width = 1.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.08f) else borderColor,
+                        shape = quizZoneShape
+                    )
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Badge("QUIZ ZONE", cyan.copy(alpha = 0.15f), cyan)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(purple.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "300 QUESTIONS",
+                            style = TextStyle(
+                                fontFamily = Mono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                color = purpleSoft
+                            )
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Quiz Zone",
+                    style = TextStyle(
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = textPrimary
+                    )
+                )
+
+                Text(
+                    text = "Test your DSA knowledge across all 20 curated topics and keep your daily learning streak alive.",
+                    style = TextStyle(
+                        fontFamily = Inter,
+                        fontSize = 12.5.sp,
+                        color = textSecondary,
+                        lineHeight = 17.sp
+                    )
+                )
+
+                // Metric pills
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(CardBg)
+                            .border(1.dp, borderColor.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "20",
+                                style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = cyan)
+                            )
+                            Text(
+                                text = "DSA Topics",
+                                style = TextStyle(fontFamily = Inter, fontSize = 10.sp, color = textSecondary)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(CardBg)
+                            .border(1.dp, borderColor.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "3",
+                                style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = purpleSoft)
+                            )
+                            Text(
+                                text = "Difficulties",
+                                style = TextStyle(fontFamily = Inter, fontSize = 10.sp, color = textSecondary)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(CardBg)
+                            .border(1.dp, borderColor.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "300",
+                                style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = gold)
+                            )
+                            Text(
+                                text = "Questions",
+                                style = TextStyle(fontFamily = Inter, fontSize = 10.sp, color = textSecondary)
+                            )
+                        }
+                    }
+                }
+
+                // Explore Quizzes action button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.horizontalGradient(listOf(cyan, Color(0xFF0284C7))))
+                        .clickable(onClick = onOpenQuizHub),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconCanvas(16.dp) { d ->
+                        drawArrowRight(d)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Explore Quizzes",
+                        style = TextStyle(
+                            fontFamily = Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
                             color = Color.White
                         )
                     )

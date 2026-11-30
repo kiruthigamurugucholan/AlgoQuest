@@ -2,6 +2,7 @@ package com.example.myapplication.reminder
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -11,6 +12,8 @@ class ReminderPreferences(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "algoquest_reminder_prefs"
+
+        private const val TAG = "AlgoQuestReminder"
 
         // Daily Learning Reminder keys
         private const val KEY_REMINDER_ENABLED = "daily_learning_reminder_enabled"
@@ -68,11 +71,13 @@ class ReminderPreferences(context: Context) {
     // --- Daily Learning Reminder ---
 
     fun isReminderEnabled(): Boolean {
-        return prefs.getBoolean(KEY_REMINDER_ENABLED, false)
+        val enabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false)
+        return enabled
     }
 
     fun setReminderEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_REMINDER_ENABLED, enabled).apply()
+        val committed = prefs.edit().putBoolean(KEY_REMINDER_ENABLED, enabled).commit()
+        Log.d(TAG, "Daily learning reminder enabled changed: $enabled (committed=$committed)")
     }
 
     fun getReminderHour(): Int {
@@ -84,10 +89,13 @@ class ReminderPreferences(context: Context) {
     }
 
     fun setReminderTime(hour: Int, minute: Int) {
-        prefs.edit()
-            .putInt(KEY_REMINDER_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_REMINDER_MINUTE, minute.coerceIn(0, 59))
-            .apply()
+        val h = hour.coerceIn(0, 23)
+        val m = minute.coerceIn(0, 59)
+        val committed = prefs.edit()
+            .putInt(KEY_REMINDER_HOUR, h)
+            .putInt(KEY_REMINDER_MINUTE, m)
+            .commit()
+        Log.d(TAG, "Daily learning reminder time changed to ${formatTime(h, m)} (committed=$committed)")
     }
 
     fun getFormattedTime(): String {
@@ -101,7 +109,8 @@ class ReminderPreferences(context: Context) {
     }
 
     fun setStreakReminderEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_STREAK_REMINDER_ENABLED, enabled).apply()
+        val committed = prefs.edit().putBoolean(KEY_STREAK_REMINDER_ENABLED, enabled).commit()
+        Log.d(TAG, "Streak protection reminder enabled changed: $enabled (committed=$committed)")
     }
 
     fun getStreakReminderHour(): Int {
@@ -113,10 +122,13 @@ class ReminderPreferences(context: Context) {
     }
 
     fun setStreakReminderTime(hour: Int, minute: Int) {
-        prefs.edit()
-            .putInt(KEY_STREAK_REMINDER_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_STREAK_REMINDER_MINUTE, minute.coerceIn(0, 59))
-            .apply()
+        val h = hour.coerceIn(0, 23)
+        val m = minute.coerceIn(0, 59)
+        val committed = prefs.edit()
+            .putInt(KEY_STREAK_REMINDER_HOUR, h)
+            .putInt(KEY_STREAK_REMINDER_MINUTE, m)
+            .commit()
+        Log.d(TAG, "Streak reminder time changed to ${formatTime(h, m)} (committed=$committed)")
     }
 
     fun getFormattedStreakTime(): String {

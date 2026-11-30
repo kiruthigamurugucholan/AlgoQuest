@@ -391,6 +391,8 @@ class AiChatViewModel @JvmOverloads constructor(
                         m.timestamp != "Online" &&
                         m.timestamp != "Generating..." &&
                         !m.text.startsWith("Error:") &&
+                        !m.text.contains("Hey explorer! I'm Quest AI") &&
+                        !m.text.contains("two-pointer techniques") &&
                         m.text.isNotBlank()
                     }
                     .takeLast(6)

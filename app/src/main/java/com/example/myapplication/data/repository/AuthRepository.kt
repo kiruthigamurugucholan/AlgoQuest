@@ -1,15 +1,20 @@
 package com.example.myapplication.data.repository
 
 import android.content.Context
+import android.util.Log
+import com.example.myapplication.data.model.request.ForgotPasswordRequest
+import com.example.myapplication.data.model.request.GoogleLoginRequest
 import com.example.myapplication.data.model.request.LoginRequest
 import com.example.myapplication.data.model.request.PersonalizeRequest
 import com.example.myapplication.data.model.request.RegisterRequest
+import com.example.myapplication.data.model.request.ResetPasswordRequest
 import com.example.myapplication.data.model.response.ApiResponse
 import com.example.myapplication.data.model.response.AuthData
 import com.example.myapplication.data.model.response.UserDto
 import com.example.myapplication.data.remote.ApiService
 import com.example.myapplication.data.remote.RetrofitClient
 import com.example.myapplication.data.remote.TokenManager
+import com.example.myapplication.reminder.ReminderScheduler
 import com.google.gson.JsonParser
 import retrofit2.Response
 
@@ -24,6 +29,8 @@ class AuthRepository(context: Context) {
             if (response.isSuccessful && response.body()?.success == true && response.body()?.data != null) {
                 val authData = response.body()!!.data!!
                 tokenManager.saveAuth(authData.token, authData.user)
+                Log.i("AlgoQuestReminder", "AuthRepository: Login success for ${authData.user.email}. Restoring reminders...")
+                ReminderScheduler.restoreEnabledReminders(appContext)
                 Result.success(authData)
             } else {
                 val errorMsg = parseErrorMessage(response)
@@ -45,6 +52,8 @@ class AuthRepository(context: Context) {
             if (response.isSuccessful && response.body()?.success == true && response.body()?.data != null) {
                 val authData = response.body()!!.data!!
                 tokenManager.saveAuth(authData.token, authData.user)
+                Log.i("AlgoQuestReminder", "AuthRepository: Login success for ${authData.user.email}. Restoring reminders...")
+                ReminderScheduler.restoreEnabledReminders(appContext)
                 Result.success(authData)
             } else {
                 val errorMsg = parseErrorMessage(response)
@@ -60,8 +69,71 @@ class AuthRepository(context: Context) {
         }
     }
 
+    suspend fun loginWithGoogle(idToken: String): Result<AuthData> {
+        return try {
+            val response = api.loginWithGoogle(GoogleLoginRequest(idToken))
+            if (response.isSuccessful && response.body()?.success == true && response.body()?.data != null) {
+                val authData = response.body()!!.data!!
+                tokenManager.saveAuth(authData.token, authData.user)
+                Log.i("AlgoQuestReminder", "AuthRepository: Google login success for ${authData.user.email}. Restoring reminders...")
+                ReminderScheduler.restoreEnabledReminders(appContext)
+                Result.success(authData)
+            } else {
+                val errorMsg = parseErrorMessage(response)
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            val friendlyMsg = when (e) {
+                is java.net.ConnectException -> "Cannot connect to server. Ensure Apache and MySQL are running in XAMPP."
+                is java.net.SocketTimeoutException -> "Server connection timed out. Please check your network."
+                else -> e.localizedMessage ?: "Google authentication error."
+            }
+            Result.failure(Exception(friendlyMsg))
+        }
+    }
+
     suspend fun loginWithGoogle(): Result<AuthData> {
-        return Result.failure(Exception("Google Sign-In is not configured. Please use your email and password to log in."))
+        return Result.failure(Exception("Google Sign-In requires a Google ID token."))
+    }
+
+    suspend fun forgotPassword(email: String): Result<String> {
+        return try {
+            val response = api.forgotPassword(ForgotPasswordRequest(email))
+            if (response.isSuccessful && response.body()?.success == true) {
+                val msg = response.body()?.message ?: "If an account exists with that email address, a password reset link has been sent."
+                Result.success(msg)
+            } else {
+                val errorMsg = parseErrorMessage(response)
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            val friendlyMsg = when (e) {
+                is java.net.ConnectException -> "Cannot connect to server. Ensure Apache and MySQL are running in XAMPP."
+                is java.net.SocketTimeoutException -> "Server connection timed out. Please check your network."
+                else -> e.localizedMessage ?: "Failed to send reset email. Please try again."
+            }
+            Result.failure(Exception(friendlyMsg))
+        }
+    }
+
+    suspend fun resetPassword(token: String, newPass: String): Result<String> {
+        return try {
+            val response = api.resetPassword(ResetPasswordRequest(token, newPass))
+            if (response.isSuccessful && response.body()?.success == true) {
+                val msg = response.body()?.message ?: "Password reset successfully. Please log in with your new password."
+                Result.success(msg)
+            } else {
+                val errorMsg = parseErrorMessage(response)
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            val friendlyMsg = when (e) {
+                is java.net.ConnectException -> "Cannot connect to server. Ensure Apache and MySQL are running in XAMPP."
+                is java.net.SocketTimeoutException -> "Server connection timed out. Please check your network."
+                else -> e.localizedMessage ?: "Failed to reset password. Please try again."
+            }
+            Result.failure(Exception(friendlyMsg))
+        }
     }
 
     suspend fun personalize(goal: String, level: String, dailyMinutes: Int): Result<Unit> {
@@ -105,11 +177,14 @@ class AuthRepository(context: Context) {
     }
 
     suspend fun logout() {
+        Log.i("AlgoQuestReminder", "AuthRepository: User logout initiated.")
         try {
             api.logout()
         } catch (_: Exception) {}
         tokenManager.clear()
         RetrofitClient.resetSession()
+        ReminderScheduler.cancelAllReminders(appContext)
+        Log.i("AlgoQuestReminder", "AuthRepository: Logout completed. Reminders cancelled.")
     }
 
     fun isLoggedIn(): Boolean = tokenManager.isLoggedIn()

@@ -2,6 +2,7 @@ package com.example.myapplication.data.remote
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.example.myapplication.data.model.response.UserDto
 import com.google.gson.Gson
 
@@ -10,6 +11,7 @@ class TokenManager(context: Context) {
     private val gson = Gson()
 
     companion object {
+        private const val TAG = "AlgoQuestReminder"
         private const val PREFS_NAME = "algoquest_secure_prefs"
         private const val KEY_TOKEN = "auth_bearer_token"
         private const val KEY_USER = "auth_user_json"
@@ -25,10 +27,11 @@ class TokenManager(context: Context) {
     }
 
     fun saveAuth(token: String, user: UserDto) {
-        prefs.edit()
+        val committed = prefs.edit()
             .putString(KEY_TOKEN, token)
             .putString(KEY_USER, gson.toJson(user))
             .commit()
+        Log.i(TAG, "TokenManager: Auth saved for user id=${user.id}, email=${user.email}. Token present: ${token.isNotBlank()} (committed=$committed)")
     }
 
     fun getToken(): String? {
@@ -60,7 +63,8 @@ class TokenManager(context: Context) {
     }
 
     fun clear() {
-        prefs.edit().clear().commit()
+        val committed = prefs.edit().clear().commit()
+        Log.i(TAG, "TokenManager: Auth cleared. isLoggedIn is now false (committed=$committed)")
     }
 
     fun isLoggedIn(): Boolean {

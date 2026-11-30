@@ -58,6 +58,21 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun loginWithGoogle(idToken: String, onSuccess: () -> Unit) {
+        _uiState.value = AuthUiState.Loading
+        viewModelScope.launch {
+            repository.loginWithGoogle(idToken).fold(
+                onSuccess = { data ->
+                    _uiState.value = AuthUiState.Success(data)
+                    onSuccess()
+                },
+                onFailure = { error ->
+                    _uiState.value = AuthUiState.Error(error.message ?: "Google login failed")
+                }
+            )
+        }
+    }
+
     fun loginWithGoogle(onSuccess: () -> Unit) {
         _uiState.value = AuthUiState.Loading
         viewModelScope.launch {
@@ -68,6 +83,38 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 onFailure = { error ->
                     _uiState.value = AuthUiState.Error(error.message ?: "Google login failed")
+                }
+            )
+        }
+    }
+
+    fun forgotPassword(email: String, onResult: (isSuccess: Boolean, message: String) -> Unit) {
+        _uiState.value = AuthUiState.Loading
+        viewModelScope.launch {
+            repository.forgotPassword(email).fold(
+                onSuccess = { message ->
+                    _uiState.value = AuthUiState.Idle
+                    onResult(true, message)
+                },
+                onFailure = { error ->
+                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to send reset link")
+                    onResult(false, error.message ?: "Failed to send reset link")
+                }
+            )
+        }
+    }
+
+    fun resetPassword(token: String, newPass: String, onResult: (isSuccess: Boolean, message: String) -> Unit) {
+        _uiState.value = AuthUiState.Loading
+        viewModelScope.launch {
+            repository.resetPassword(token, newPass).fold(
+                onSuccess = { message ->
+                    _uiState.value = AuthUiState.Idle
+                    onResult(true, message)
+                },
+                onFailure = { error ->
+                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to reset password")
+                    onResult(false, error.message ?: "Failed to reset password")
                 }
             )
         }

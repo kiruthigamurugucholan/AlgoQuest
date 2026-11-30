@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Google OAuth 2.0 Web Client ID from Google Cloud Console.
+        Required for Credential Manager ID Token exchange with the backend.
+        Package Name: com.example.myapplication
+        SHA-1 Fingerprint: 86:37:95:DD:AE:88:68:9F:C4:AA:1B:CD:8B:2E:92:75:82:B5:88:6E
+    -->
+    <string name="google_web_client_id">963101253271-tmli7v0usr241v9u1l782q9llk5c2s2a.apps.googleusercontent.com</string>
+</resources>

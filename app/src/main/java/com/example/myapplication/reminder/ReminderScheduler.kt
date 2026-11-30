@@ -7,13 +7,17 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.myapplication.MainActivity
 import com.example.myapplication.R
+import com.example.myapplication.data.remote.TokenManager
 import java.util.Calendar
 
 object ReminderScheduler {
+    private const val TAG = "AlgoQuestReminder"
+
     const val CHANNEL_ID = "algoquest_daily_learning_reminder"
     const val CHANNEL_NAME = "Daily Learning Reminders"
 
@@ -73,6 +77,7 @@ object ReminderScheduler {
                 enableVibration(true)
             }
             notificationManager?.createNotificationChannel(achievementChannel)
+            Log.d(TAG, "Notification channels verified and created.")
         }
     }
 
@@ -91,12 +96,86 @@ object ReminderScheduler {
     }
 
     // ==========================================
+    // 0. Global Session Lifecycle & Synchronization
+    // ==========================================
+
+    /**
+     * Cancels all scheduled reminder alarms (both daily learning and streak)
+     * and dismisses any active reminder notifications.
+     * Preserves the user's saved preferences in ReminderPreferences.
+     */
+    fun cancelAllReminders(context: Context) {
+        Log.i(TAG, "cancelAllReminders: Cancelling all alarms and dismissing notifications.")
+        cancelDailyReminder(context)
+        cancelStreakReminder(context)
+        cancelAllActiveNotifications(context)
+    }
+
+    /**
+     * Dismisses any active reminder, streak, quiz, or achievement notifications.
+     */
+    fun cancelAllActiveNotifications(context: Context) {
+        try {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            notificationManager?.cancel(NOTIFICATION_ID)
+            notificationManager?.cancel(STREAK_NOTIFICATION_ID)
+            notificationManager?.cancel(QUIZ_NOTIFICATION_ID)
+            notificationManager?.cancel(ACHIEVEMENT_NOTIFICATION_ID)
+            Log.d(TAG, "Dismissed active status bar notifications.")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error cancelling active notifications: ${e.message}")
+        }
+    }
+
+    /**
+     * Restores reminder alarms if and only if:
+     * 1. A valid logged-in session exists.
+     * 2. Reminders are enabled in the user's saved preferences.
+     * If logged out, ensures all reminders are cancelled and no alarms are scheduled.
+     */
+    fun restoreEnabledReminders(context: Context) {
+        val tokenManager = TokenManager.getInstance(context)
+        val isLoggedIn = tokenManager.isLoggedIn()
+        val prefs = ReminderPreferences.getInstance(context)
+        val dailyEnabled = prefs.isReminderEnabled()
+        val streakEnabled = prefs.isStreakReminderEnabled()
+
+        Log.i(TAG, "restoreEnabledReminders: isLoggedIn=$isLoggedIn, dailyReminderEnabled=$dailyEnabled, streakReminderEnabled=$streakEnabled")
+
+        if (!isLoggedIn) {
+            Log.w(TAG, "restoreEnabledReminders: User is logged out. Cancelling all alarms.")
+            cancelAllReminders(context)
+            return
+        }
+
+        if (dailyEnabled) {
+            scheduleDailyReminder(context)
+        } else {
+            cancelDailyReminder(context)
+        }
+
+        if (streakEnabled) {
+            scheduleStreakReminder(context)
+        } else {
+            cancelStreakReminder(context)
+        }
+    }
+
+    // ==========================================
     // 1. Daily Learning Reminder
     // ==========================================
 
     fun scheduleDailyReminder(context: Context) {
+        val tokenManager = TokenManager.getInstance(context)
+        if (!tokenManager.isLoggedIn()) {
+            Log.w(TAG, "scheduleDailyReminder: Suppressed because user is logged out.")
+            cancelDailyReminder(context)
+            return
+        }
+
         val prefs = ReminderPreferences.getInstance(context)
         if (!prefs.isReminderEnabled()) {
+            Log.d(TAG, "scheduleDailyReminder: Suppressed because reminder is disabled in preferences.")
             cancelDailyReminder(context)
             return
         }
@@ -106,11 +185,19 @@ object ReminderScheduler {
         val hour = prefs.getReminderHour()
         val minute = prefs.getReminderMinute()
         val triggerAtMillis = calculateNextTriggerMillis(hour, minute)
+        val deltaSeconds = (triggerAtMillis - System.currentTimeMillis()) / 1000
 
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        if (alarmManager == null) {
+            Log.e(TAG, "scheduleDailyReminder: AlarmManager is null.")
+            return
+        }
+
         val intent = Intent(context, ReminderBroadcastReceiver::class.java).apply {
             action = ACTION_DAILY_REMINDER
         }
+
+        // Create or update PendingIntent cleanly without calling pendingIntent.cancel()
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             ALARM_REQUEST_CODE,
@@ -118,6 +205,7 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        Log.i(TAG, "scheduleDailyReminder: Scheduling alarm for ${ReminderPreferences.formatTime(hour, minute)} (triggerAtMillis=$triggerAtMillis, in ${deltaSeconds}s)")
         scheduleAlarm(alarmManager, triggerAtMillis, pendingIntent)
     }
 
@@ -134,11 +222,26 @@ object ReminderScheduler {
         )
         if (pendingIntent != null) {
             alarmManager.cancel(pendingIntent)
-            pendingIntent.cancel()
+            Log.i(TAG, "cancelDailyReminder: AlarmManager alarm cancelled (PendingIntent retained active for future scheduling).")
+        } else {
+            Log.d(TAG, "cancelDailyReminder: No existing alarm was found in AlarmManager.")
         }
     }
 
     fun showReminderNotification(context: Context) {
+        val tokenManager = TokenManager.getInstance(context)
+        if (!tokenManager.isLoggedIn()) {
+            Log.w(TAG, "showReminderNotification: Suppressed because user is logged out.")
+            cancelDailyReminder(context)
+            return
+        }
+
+        val areNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (!areNotificationsEnabled) {
+            Log.w(TAG, "showReminderNotification: Notification permission is disabled on this device.")
+            return
+        }
+
         createNotificationChannel(context)
 
         val contentIntent = Intent(context, MainActivity::class.java).apply {
@@ -163,8 +266,9 @@ object ReminderScheduler {
         try {
             val notificationManager = NotificationManagerCompat.from(context)
             notificationManager.notify(NOTIFICATION_ID, builder.build())
-        } catch (_: SecurityException) {
-            // Handled if permission is revoked
+            Log.i(TAG, "showReminderNotification: Notification dispatched successfully (ID=$NOTIFICATION_ID).")
+        } catch (e: Exception) {
+            Log.e(TAG, "showReminderNotification: Failed to display notification: ${e.message}")
         }
     }
 
@@ -173,8 +277,16 @@ object ReminderScheduler {
     // ==========================================
 
     fun scheduleStreakReminder(context: Context) {
+        val tokenManager = TokenManager.getInstance(context)
+        if (!tokenManager.isLoggedIn()) {
+            Log.w(TAG, "scheduleStreakReminder: Suppressed because user is logged out.")
+            cancelStreakReminder(context)
+            return
+        }
+
         val prefs = ReminderPreferences.getInstance(context)
         if (!prefs.isStreakReminderEnabled()) {
+            Log.d(TAG, "scheduleStreakReminder: Suppressed because streak reminder is disabled in preferences.")
             cancelStreakReminder(context)
             return
         }
@@ -184,11 +296,19 @@ object ReminderScheduler {
         val hour = prefs.getStreakReminderHour()
         val minute = prefs.getStreakReminderMinute()
         val triggerAtMillis = calculateNextTriggerMillis(hour, minute)
+        val deltaSeconds = (triggerAtMillis - System.currentTimeMillis()) / 1000
 
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        if (alarmManager == null) {
+            Log.e(TAG, "scheduleStreakReminder: AlarmManager is null.")
+            return
+        }
+
         val intent = Intent(context, ReminderBroadcastReceiver::class.java).apply {
             action = ACTION_STREAK_REMINDER
         }
+
+        // Create or update PendingIntent cleanly without calling pendingIntent.cancel()
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             STREAK_ALARM_REQUEST_CODE,
@@ -196,6 +316,7 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        Log.i(TAG, "scheduleStreakReminder: Scheduling streak alarm for ${ReminderPreferences.formatTime(hour, minute)} (triggerAtMillis=$triggerAtMillis, in ${deltaSeconds}s)")
         scheduleAlarm(alarmManager, triggerAtMillis, pendingIntent)
     }
 
@@ -212,7 +333,9 @@ object ReminderScheduler {
         )
         if (pendingIntent != null) {
             alarmManager.cancel(pendingIntent)
-            pendingIntent.cancel()
+            Log.i(TAG, "cancelStreakReminder: Streak AlarmManager alarm cancelled (PendingIntent retained active).")
+        } else {
+            Log.d(TAG, "cancelStreakReminder: No existing streak alarm found in AlarmManager.")
         }
     }
 
@@ -221,15 +344,30 @@ object ReminderScheduler {
      * their daily learning activity today and has not already received a streak alert today.
      */
     fun showStreakNotification(context: Context, forceIfTest: Boolean = false): StreakNotificationResult {
+        val tokenManager = TokenManager.getInstance(context)
+        if (!tokenManager.isLoggedIn()) {
+            Log.w(TAG, "showStreakNotification: Suppressed because user is logged out.")
+            cancelStreakReminder(context)
+            return StreakNotificationResult.SUPPRESSED_PRACTICE_COMPLETED
+        }
+
+        val areNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (!areNotificationsEnabled) {
+            Log.w(TAG, "showStreakNotification: Notification permission is disabled on this device.")
+            return StreakNotificationResult.PERMISSION_DENIED
+        }
+
         val prefs = ReminderPreferences.getInstance(context)
         val today = ReminderPreferences.getTodayDateString()
 
         if (!forceIfTest) {
             if (prefs.isDailyLearningCompletedToday(today)) {
+                Log.i(TAG, "showStreakNotification: Suppressed because daily practice was completed today.")
                 return StreakNotificationResult.SUPPRESSED_PRACTICE_COMPLETED
             }
 
             if (prefs.hasStreakNotificationBeenSentToday(today)) {
+                Log.i(TAG, "showStreakNotification: Suppressed because streak notification was already sent today.")
                 return StreakNotificationResult.SUPPRESSED_ALREADY_SENT_TODAY
             }
         }
@@ -464,17 +602,24 @@ object ReminderScheduler {
     }
 
     private fun scheduleAlarm(alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
+        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmManager.canScheduleExactAlarms() else true
+        val deltaSeconds = (triggerAtMillis - System.currentTimeMillis()) / 1000
+        Log.i(TAG, "scheduleAlarm: Executing alarm registration for triggerAtMillis=$triggerAtMillis (${deltaSeconds}s from now). canScheduleExact=$canExact")
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                    Log.d(TAG, "scheduleAlarm: Registered via setExactAndAllowWhileIdle")
                 } else {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                    Log.d(TAG, "scheduleAlarm: Registered via setAndAllowWhileIdle (canScheduleExact=$canExact)")
                 }
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                Log.d(TAG, "scheduleAlarm: Registered via setExact")
             }
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.w(TAG, "scheduleAlarm: SecurityException scheduling exact alarm: ${e.message}. Falling back to setAndAllowWhileIdle.")
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }

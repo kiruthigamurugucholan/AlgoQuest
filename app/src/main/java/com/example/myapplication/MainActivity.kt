@@ -35,6 +35,18 @@ import com.example.myapplication.reminder.ReminderPreferences
 import com.example.myapplication.reminder.ReminderScheduler
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.example.myapplication.ui.theme.ThemePreferences
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.myapplication.viewmodel.AiChatViewModel
 import com.example.myapplication.viewmodel.AuthViewModel
 import com.example.myapplication.viewmodel.DashboardViewModel
@@ -75,12 +87,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleNotificationIntent(intent)
         ReminderScheduler.createNotificationChannel(applicationContext)
-        val reminderPrefs = ReminderPreferences.getInstance(applicationContext)
-        if (reminderPrefs.isReminderEnabled()) {
-            ReminderScheduler.scheduleDailyReminder(applicationContext)
-        }
-        if (reminderPrefs.isStreakReminderEnabled()) {
-            ReminderScheduler.scheduleStreakReminder(applicationContext)
+        if (TokenManager.getInstance(applicationContext).isLoggedIn()) {
+            ReminderScheduler.restoreEnabledReminders(applicationContext)
+        } else {
+            ReminderScheduler.cancelAllReminders(applicationContext)
         }
         setContent {
             val themePreferences = remember { ThemePreferences.getInstance(applicationContext) }
@@ -135,8 +145,24 @@ class MainActivity : ComponentActivity() {
                     var previousScreenBeforeResources by rememberSaveable { mutableIntStateOf(10) }
                     var previousScreenBeforeLesson by rememberSaveable { mutableIntStateOf(10) }
                     var currentQuizLessonId by rememberSaveable { mutableIntStateOf(5) }
+                    var currentQuizTopicSlug by rememberSaveable { mutableStateOf<String?>(null) }
+                    var currentQuizDifficulty by rememberSaveable { mutableStateOf<String?>(null) }
+                    var previousScreenBeforeQuiz by rememberSaveable { mutableIntStateOf(11) }
                     var aiQuery by rememberSaveable { mutableStateOf("") }
                     var previousScreenBeforeSettings by rememberSaveable { mutableIntStateOf(7) }
+                    var pendingResetToken by rememberSaveable { mutableStateOf<String?>(null) }
+                    var prefilledLoginEmail by rememberSaveable { mutableStateOf("") }
+
+                    LaunchedEffect(Unit) {
+                        val uri = intent?.data
+                        if (uri != null && uri.scheme == "algoquest" && uri.host == "reset-password") {
+                            val token = uri.getQueryParameter("token")
+                            if (!token.isNullOrBlank()) {
+                                pendingResetToken = token
+                                screen = 18
+                            }
+                        }
+                    }
 
                     DisposableEffect(Unit) {
                         onOpenQuizFromNotification = { quizId ->
@@ -232,8 +258,14 @@ class MainActivity : ComponentActivity() {
                                     coroutineScope.launch { pagerState.animateScrollToPage(1) }
                                 }
                             }
+                            screen == 17 -> {
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                            }
                             screen == 13 -> {
-                                if (previousScreenBeforeLesson == 15) {
+                                if (previousScreenBeforeQuiz == 17) {
+                                    screen = 17
+                                } else if (previousScreenBeforeLesson == 15) {
                                     screen = 15
                                 } else {
                                     screen = 11
@@ -257,6 +289,10 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     finish()
                                 }
+                            }
+                            screen == 18 -> {
+                                pendingResetToken = null
+                                screen = 5
                             }
                             screen == 6 -> screen = 4 // Personalize -> Create Account
                             screen in listOf(4, 5) -> screen = 1 // Auth -> Onboarding
@@ -300,38 +336,42 @@ class MainActivity : ComponentActivity() {
                         4 -> CreateAccountScreen(
                             authViewModel = authViewModel,
                             onCreate = { _, _, _ ->
+                                ReminderScheduler.restoreEnabledReminders(applicationContext)
                                 profileViewModel.loadProfile()
                                 dashboardViewModel.loadDashboard()
                                 learningViewModel.loadTopics()
                                 screen = 6
                             },
-                            onLogin = { screen = 5 },
-                            onGoogle = {
-                                authViewModel.loginWithGoogle {
-                                    profileViewModel.loadProfile()
-                                    dashboardViewModel.loadDashboard()
-                                    learningViewModel.loadTopics()
-                                    screen = 6
-                                }
-                            }
+                            onLogin = { screen = 5 }
                         )
                         5 -> LoginScreen(
                             authViewModel = authViewModel,
+                            initialEmail = prefilledLoginEmail,
                             onLogin = { _, _ ->
+                                ReminderScheduler.restoreEnabledReminders(applicationContext)
                                 profileViewModel.loadProfile()
                                 dashboardViewModel.loadDashboard()
                                 learningViewModel.loadTopics()
                                 screen = 7
                             },
-                            onGoogle = {
-                                authViewModel.loginWithGoogle {
-                                    profileViewModel.loadProfile()
-                                    dashboardViewModel.loadDashboard()
-                                    learningViewModel.loadTopics()
-                                    screen = 7
-                                }
+                            onForgotPassword = {
+                                screen = 18
                             },
                             onCreateAccount = { screen = 4 }
+                        )
+                        18 -> ForgotPasswordScreen(
+                            authViewModel = authViewModel,
+                            initialEmail = prefilledLoginEmail,
+                            initialToken = pendingResetToken ?: "",
+                            onNavigateToLogin = { email ->
+                                prefilledLoginEmail = email
+                                pendingResetToken = null
+                                screen = 5
+                            },
+                            onBack = {
+                                pendingResetToken = null
+                                screen = 5
+                            }
                         )
                         6 -> PersonalizeScreen(
                             authViewModel = authViewModel,
@@ -392,20 +432,28 @@ class MainActivity : ComponentActivity() {
                         )
                         13 -> QuizScreen(
                             lessonId = currentQuizLessonId,
+                            topicSlug = currentQuizTopicSlug,
+                            difficulty = currentQuizDifficulty,
                             quizViewModel = quizViewModel,
                             onBack = {
-                                if (previousScreenBeforeLesson == 15) {
+                                if (previousScreenBeforeQuiz == 17) {
+                                    screen = 17
+                                } else if (previousScreenBeforeLesson == 15) {
                                     screen = 15
                                 } else {
                                     screen = 11
                                 }
                             },
                             onQuizPassed = {
-                                learningViewModel.loadTopicDetail(currentChapterId)
-                                if (previousScreenBeforeLesson == 15) {
-                                    screen = 15
+                                if (previousScreenBeforeQuiz == 17) {
+                                    screen = 17
                                 } else {
-                                    screen = 11
+                                    learningViewModel.loadTopicDetail(currentChapterId)
+                                    if (previousScreenBeforeLesson == 15) {
+                                        screen = 15
+                                    } else {
+                                        screen = 11
+                                    }
                                 }
                             },
                             onSelectTab = ::onSelectTab
@@ -492,6 +540,20 @@ class MainActivity : ComponentActivity() {
                             },
                             onSelectTab = ::onSelectTab
                         )
+                        17 -> QuizHubScreen(
+                            quizViewModel = quizViewModel,
+                            onBack = {
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                            },
+                            onStartQuiz = { topicSlug, difficulty ->
+                                currentQuizTopicSlug = topicSlug
+                                currentQuizDifficulty = difficulty
+                                previousScreenBeforeQuiz = 17
+                                screen = 13
+                            },
+                            onSelectTab = ::onSelectTab
+                        )
                         else -> {
                             // Main 5 Tabs managed by HorizontalPager with stationary bottom bar
                             Column(
@@ -522,6 +584,9 @@ class MainActivity : ComponentActivity() {
                                             onOpenChapter = {
                                                 currentChapterId = 3
                                                 screen = 11
+                                            },
+                                            onOpenQuizHub = {
+                                                screen = 17
                                             },
                                             onAskAi = {
                                                 aiQuery = "Can you help me understand Binary Search?"
@@ -612,6 +677,7 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onLogout = {
                                                 authViewModel.logout {
+                                                    ReminderScheduler.cancelAllReminders(applicationContext)
                                                     profileViewModel.clearState()
                                                     dashboardViewModel.clearState()
                                                     learningViewModel.clearState()

@@ -458,6 +458,9 @@ class AiChatHistoryPersistenceTest {
 open class FakeApiService : ApiService {
     override suspend fun register(req: com.example.myapplication.data.model.request.RegisterRequest) = throw UnsupportedOperationException()
     override suspend fun login(req: com.example.myapplication.data.model.request.LoginRequest) = throw UnsupportedOperationException()
+    override suspend fun loginWithGoogle(req: com.example.myapplication.data.model.request.GoogleLoginRequest) = throw UnsupportedOperationException()
+    override suspend fun forgotPassword(req: com.example.myapplication.data.model.request.ForgotPasswordRequest) = throw UnsupportedOperationException()
+    override suspend fun resetPassword(req: com.example.myapplication.data.model.request.ResetPasswordRequest) = throw UnsupportedOperationException()
     override suspend fun logout() = throw UnsupportedOperationException()
     override suspend fun getMe() = throw UnsupportedOperationException()
     override suspend fun personalize(req: com.example.myapplication.data.model.request.PersonalizeRequest) = throw UnsupportedOperationException()
@@ -485,4 +488,9 @@ open class FakeApiService : ApiService {
     override suspend fun deleteAiSession(sessionId: Int): Response<ApiResponse<Map<String, Any>>> = throw UnsupportedOperationException()
     override suspend fun getAiSessionMessages(sessionId: Int): Response<ApiResponse<ChatSessionMessagesData>> = throw UnsupportedOperationException()
     override suspend fun saveAiChatMessage(sessionId: Int, req: SaveChatMessageRequest): Response<ApiResponse<SaveChatMessageData>> = throw UnsupportedOperationException()
+
+    // Topic Quiz routes
+    override suspend fun getQuizTopics(): Response<ApiResponse<com.example.myapplication.data.model.response.TopicQuizTopicsData>> = throw UnsupportedOperationException()
+    override suspend fun getTopicQuiz(topicSlug: String, difficulty: String): Response<ApiResponse<com.example.myapplication.data.model.response.QuizData>> = throw UnsupportedOperationException()
+    override suspend fun submitTopicQuiz(quizId: Int, req: com.example.myapplication.data.model.request.QuizSubmitRequest): Response<ApiResponse<com.example.myapplication.data.model.response.QuizResultData>> = throw UnsupportedOperationException()
 }

@@ -36,3 +36,16 @@ data class ProfileUpdateRequest(
     @SerializedName("name") val name: String
 )
 
+data class ForgotPasswordRequest(
+    @SerializedName("email") val email: String
+)
+
+data class ResetPasswordRequest(
+    @SerializedName("token") val token: String,
+    @SerializedName("password") val password: String
+)
+
+data class GoogleLoginRequest(
+    @SerializedName("id_token") val idToken: String
+)
+

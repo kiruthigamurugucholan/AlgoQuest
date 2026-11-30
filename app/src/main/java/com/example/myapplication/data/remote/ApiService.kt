@@ -1,11 +1,14 @@
 package com.example.myapplication.data.remote
 
 import com.example.myapplication.data.model.request.AiChatRequest
+import com.example.myapplication.data.model.request.ForgotPasswordRequest
+import com.example.myapplication.data.model.request.GoogleLoginRequest
 import com.example.myapplication.data.model.request.LoginRequest
 import com.example.myapplication.data.model.request.PersonalizeRequest
 import com.example.myapplication.data.model.request.ProfileUpdateRequest
 import com.example.myapplication.data.model.request.QuizSubmitRequest
 import com.example.myapplication.data.model.request.RegisterRequest
+import com.example.myapplication.data.model.request.ResetPasswordRequest
 import com.example.myapplication.data.model.response.AiChatData
 import com.example.myapplication.data.model.response.AiHistoryData
 import com.example.myapplication.data.model.response.AlgorithmsData
@@ -20,6 +23,7 @@ import com.example.myapplication.data.model.response.LessonCompleteData
 import com.example.myapplication.data.model.response.ProfileData
 import com.example.myapplication.data.model.response.QuizData
 import com.example.myapplication.data.model.response.QuizResultData
+import com.example.myapplication.data.model.response.TopicQuizTopicsData
 import com.example.myapplication.data.model.response.TopicDetailData
 import com.example.myapplication.data.model.response.TopicsData
 import retrofit2.Response
@@ -38,6 +42,15 @@ interface ApiService {
 
     @POST("auth/login")
     suspend fun login(@Body req: LoginRequest): Response<ApiResponse<AuthData>>
+
+    @POST("auth/google")
+    suspend fun loginWithGoogle(@Body req: GoogleLoginRequest): Response<ApiResponse<AuthData>>
+
+    @POST("auth/forgot-password")
+    suspend fun forgotPassword(@Body req: ForgotPasswordRequest): Response<ApiResponse<Map<String, Any>>>
+
+    @POST("auth/reset-password")
+    suspend fun resetPassword(@Body req: ResetPasswordRequest): Response<ApiResponse<Map<String, Any>>>
 
     @POST("auth/logout")
     suspend fun logout(): Response<ApiResponse<Unit>>
@@ -74,6 +87,21 @@ interface ApiService {
 
     @POST("quizzes/{id}/submit")
     suspend fun submitQuiz(
+        @Path("id") quizId: Int,
+        @Body req: QuizSubmitRequest
+    ): Response<ApiResponse<QuizResultData>>
+
+    @GET("quizzes/topics")
+    suspend fun getQuizTopics(): Response<ApiResponse<TopicQuizTopicsData>>
+
+    @GET("quizzes/topic/{topicSlug}")
+    suspend fun getTopicQuiz(
+        @Path("topicSlug") topicSlug: String,
+        @Query("difficulty") difficulty: String
+    ): Response<ApiResponse<QuizData>>
+
+    @POST("quizzes/topic/{id}/submit")
+    suspend fun submitTopicQuiz(
         @Path("id") quizId: Int,
         @Body req: QuizSubmitRequest
     ): Response<ApiResponse<QuizResultData>>

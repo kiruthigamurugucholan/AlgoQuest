@@ -87,7 +87,6 @@ fun LoginScreen(
     authViewModel: AuthViewModel? = null,
     onLogin: (email: String, password: String) -> Unit = { _, _ -> },
     onForgotPassword: () -> Unit = {},
-    onGoogle: () -> Unit = {},
     onCreateAccount: () -> Unit = {},
     userName: String = "",
     initialEmail: String = "",
@@ -96,13 +95,10 @@ fun LoginScreen(
     var email by remember { mutableStateOf(initialEmail) }
     var password by remember { mutableStateOf(initialPassword) }
     var localError by remember { mutableStateOf("") }
-    var showGoogleDialog by remember { mutableStateOf(false) }
 
     val authState by authViewModel?.uiState?.collectAsState() ?: remember { mutableStateOf(AuthUiState.Idle) }
     val isLoading = authState is AuthUiState.Loading
-    val serverError = (authState as? AuthUiState.Error)?.message?.takeIf {
-        !it.contains("Google", ignoreCase = true)
-    }
+    val serverError = (authState as? AuthUiState.Error)?.message
 
     val isLoggedIn = authViewModel?.isLoggedIn() ?: false
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -233,45 +229,6 @@ fun LoginScreen(
             }
         }
 
-        Text(
-            text = "or pick up where you left off with",
-            modifier = Modifier.fillMaxWidth(),
-            style = TextStyle(
-                fontFamily = Inter,
-                fontSize = 12.sp,
-                color = TextMuted,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        // Google button
-        val buttonShape = RoundedCornerShape(16.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(buttonShape)
-                .background(ButtonBg)
-                .border(1.dp, BorderColor, buttonShape)
-                .clickable {
-                    showGoogleDialog = true
-                },
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconCanvas(18.dp) { d -> drawChrome(d) }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "Continue with Google",
-                style = TextStyle(
-                    fontFamily = Inter,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = Color.White
-                )
-            )
-        }
-
         // Streak reminder card
         val cardShape = RoundedCornerShape(16.dp)
         Row(
@@ -321,62 +278,6 @@ fun LoginScreen(
                 color = TextSecondary,
                 textAlign = TextAlign.Center
             )
-        )
-    }
-
-    if (showGoogleDialog) {
-        AlertDialog(
-            onDismissRequest = { showGoogleDialog = false },
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconCanvas(20.dp) { d -> drawChrome(d) }
-                    Text(
-                        text = "Google Sign-In",
-                        style = TextStyle(
-                            fontFamily = Poppins,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 18.sp,
-                            color = TextPrimary
-                        )
-                    )
-                }
-            },
-            text = {
-                Text(
-                    text = "Google Sign-In is coming soon! Please log in using your email and password.",
-                    style = TextStyle(
-                        fontFamily = Inter,
-                        fontSize = 14.sp,
-                        color = TextSecondary,
-                        lineHeight = 20.sp
-                    )
-                )
-            },
-            confirmButton = {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Purple)
-                        .clickable { showGoogleDialog = false }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Got it",
-                        style = TextStyle(
-                            fontFamily = Inter,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            color = Color.White
-                        )
-                    )
-                }
-            },
-            containerColor = CardBg,
-            shape = RoundedCornerShape(20.dp)
         )
     }
 }
@@ -557,24 +458,6 @@ private fun DrawScope.drawArrowRight(d: Float) {
     drawLine(Color.White, Offset(3f * d, 9f * d), Offset(15f * d, 9f * d), w, StrokeCap.Round)
     drawLine(Color.White, Offset(10f * d, 4f * d), Offset(15f * d, 9f * d), w, StrokeCap.Round)
     drawLine(Color.White, Offset(10f * d, 14f * d), Offset(15f * d, 9f * d), w, StrokeCap.Round)
-}
-
-private fun DrawScope.drawChrome(d: Float) {
-    val c = Color.White
-    val center = Offset(9f * d, 9f * d)
-    drawCircle(c, radius = 8f * d, center = center, style = lineStroke(d, 1.4f))
-    drawCircle(c, radius = 3f * d, center = center, style = lineStroke(d, 1.4f))
-    listOf(-30.0, 90.0, 210.0).forEach { deg ->
-        val rad = deg * PI / 180.0
-        val ca = cos(rad).toFloat()
-        val sa = sin(rad).toFloat()
-        drawLine(
-            c,
-            Offset((9f + ca * 3f) * d, (9f + sa * 3f) * d),
-            Offset((9f + ca * 8f) * d, (9f + sa * 8f) * d),
-            1.4f * d, StrokeCap.Round
-        )
-    }
 }
 
 private fun DrawScope.drawFlame(d: Float) {

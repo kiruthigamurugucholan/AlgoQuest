@@ -127,31 +127,51 @@ data class CompleteCatalogueLessonRequest(
     @SerializedName("xp_reward") val xpReward: Int
 )
 
-// --- Quiz ---
+// --- Quiz & Topic Quizzes ---
+data class TopicQuizTopicsData(
+    @SerializedName("total_topics") val totalTopics: Int = 20,
+    @SerializedName("topics") val topics: List<TopicQuizItemDto> = emptyList()
+)
+
+data class TopicQuizItemDto(
+    @SerializedName("topic_slug") val topicSlug: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("category") val category: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("available_difficulties") val availableDifficulties: List<String> = listOf("easy", "medium", "hard"),
+    @SerializedName("total_questions_per_difficulty") val totalQuestionsPerDifficulty: Int = 5,
+    @SerializedName("total_questions") val totalQuestions: Int = 15
+)
+
 data class QuizData(
     @SerializedName("quiz") val quiz: QuizDetailsDto
 )
 
 data class QuizDetailsDto(
     @SerializedName("id") val id: Int,
-    @SerializedName("lesson_id") val lessonId: Int,
+    @SerializedName("lesson_id") val lessonId: Int? = null,
+    @SerializedName("topic_slug") val topicSlug: String? = null,
+    @SerializedName("difficulty") val difficulty: String? = null,
     @SerializedName("title") val title: String,
-    @SerializedName("description") val description: String?,
-    @SerializedName("pass_percentage") val passPercentage: Int,
-    @SerializedName("questions") val questions: List<QuizQuestionDto>
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("pass_percentage") val passPercentage: Int = 60,
+    @SerializedName("total_questions") val totalQuestions: Int? = null,
+    @SerializedName("questions") val questions: List<QuizQuestionDto> = emptyList()
 )
 
 data class QuizQuestionDto(
     @SerializedName("id") val id: Int,
     @SerializedName("question_text") val questionText: String,
-    @SerializedName("order_index") val orderIndex: Int,
-    @SerializedName("options") val options: List<QuizOptionDto>
+    @SerializedName("order_index") val orderIndex: Int = 0,
+    @SerializedName("points") val points: Int = 10,
+    @SerializedName("options") val options: List<QuizOptionDto> = emptyList()
 )
 
 data class QuizOptionDto(
     @SerializedName("id") val id: Int,
     @SerializedName("question_id") val questionId: Int,
-    @SerializedName("option_text") val optionText: String
+    @SerializedName("option_text") val optionText: String,
+    @SerializedName("order_index") val orderIndex: Int = 0
 )
 
 data class QuizResultData(
@@ -160,8 +180,10 @@ data class QuizResultData(
     @SerializedName("percentage") val percentage: Int,
     @SerializedName("passed") val passed: Boolean,
     @SerializedName("pass_percentage") val passPercentage: Int,
-    @SerializedName("xp_awarded") val xpAwarded: Int,
-    @SerializedName("review") val review: List<QuizReviewItemDto>
+    @SerializedName("xp_awarded") val xpAwarded: Int = 0,
+    @SerializedName("streak") val streak: Int? = null,
+    @SerializedName("streak_incremented") val streakIncremented: Boolean? = null,
+    @SerializedName("review") val review: List<QuizReviewItemDto> = emptyList()
 )
 
 data class QuizReviewItemDto(

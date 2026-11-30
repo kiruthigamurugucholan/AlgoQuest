@@ -1,30 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <!-- Subtle radial glow behind constellation -->
+    <path
+        android:pathData="M 54,26 A 28,28 0 1,1 54,82 A 28,28 0 1,1 54,26 Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="28"
+                android:type="radial">
+                <item android:color="#336C5CE7" android:offset="0.0" />
+                <item android:color="#00000000" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- Outer Orbit Ring -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:pathData="M 54,23 A 31,31 0 1,1 54,85 A 31,31 0 1,1 54,23 Z"
+        android:strokeColor="#38455A"
+        android:strokeWidth="0.8"
+        android:strokeAlpha="0.6"
+        android:fillColor="#00000000" />
+
+    <!-- Inner Orbit Ring -->
+    <path
+        android:pathData="M 54,32 A 22,22 0 1,1 54,76 A 22,22 0 1,1 54,32 Z"
+        android:strokeColor="#45547A"
+        android:strokeWidth="1.0"
+        android:strokeAlpha="0.7"
+        android:fillColor="#00000000" />
+
+    <!-- Constellation Lines -->
+    <path
+        android:pathData="M 35,32 L 72,36 L 78,58 L 54,78 L 30,68 L 28,52 Z M 35,32 L 54,78"
+        android:strokeColor="#5B5EA6"
+        android:strokeWidth="1.0"
+        android:strokeAlpha="0.75"
+        android:fillColor="#00000000" />
+
+    <!-- Cyan Node Glow and Core (Left) -->
+    <path
+        android:pathData="M 28,47 A 5,5 0 1,1 28,57 A 5,5 0 1,1 28,47 Z"
+        android:fillColor="#4000D2FF" />
+    <path
+        android:pathData="M 28,49.8 A 2.2,2.2 0 1,1 28,54.2 A 2.2,2.2 0 1,1 28,49.8 Z"
+        android:fillColor="#00D2FF" />
+
+    <!-- Purple Node Glow and Core (Top-Right) -->
+    <path
+        android:pathData="M 72,31 A 5,5 0 1,1 72,41 A 5,5 0 1,1 72,31 Z"
+        android:fillColor="#406C5CE7" />
+    <path
+        android:pathData="M 72,33.8 A 2.2,2.2 0 1,1 72,38.2 A 2.2,2.2 0 1,1 72,33.8 Z"
+        android:fillColor="#A29BFE" />
+
+    <!-- Orange Node Glow and Core (Bottom) -->
+    <path
+        android:pathData="M 54,73.5 A 4.5,4.5 0 1,1 54,82.5 A 4.5,4.5 0 1,1 54,73.5 Z"
+        android:fillColor="#40FFB347" />
+    <path
+        android:pathData="M 54,76 A 2.0,2.0 0 1,1 54,80 A 2.0,2.0 0 1,1 54,76 Z"
+        android:fillColor="#FFB347" />
+
+    <!-- Accent Cyan Node (Right) -->
+    <path
+        android:pathData="M 78,56.3 A 1.7,1.7 0 1,1 78,59.7 A 1.7,1.7 0 1,1 78,56.3 Z"
+        android:fillColor="#00D2FF" />
+
+    <!-- Accent Purple Node (Top-Left) -->
+    <path
+        android:pathData="M 35,30.3 A 1.7,1.7 0 1,1 35,33.7 A 1.7,1.7 0 1,1 35,30.3 Z"
+        android:fillColor="#6C5CE7" />
+
+    <!-- Squircle Drop Glow -->
+    <path
+        android:pathData="M 54,33 A 21,21 0 1,1 54,75 A 21,21 0 1,1 54,33 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="21"
+                android:type="radial">
+                <item android:color="#596C5CE7" android:offset="0.0" />
+                <item android:color="#00000000" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Squircle Badge -->
+    <path
+        android:pathData="M 46.5,37 L 61.5,37 A 9.5,9.5 0 0 1 71,46.5 L 71,61.5 A 9.5,9.5 0 0 1 61.5,71 L 46.5,71 A 9.5,9.5 0 0 1 37,61.5 L 37,46.5 A 9.5,9.5 0 0 1 46.5,37 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="37"
+                android:startY="37"
+                android:endX="71"
+                android:endY="71"
+                android:type="linear">
+                <item android:color="#A29BFE" android:offset="0.0" />
+                <item android:color="#6C5CE7" android:offset="0.5" />
+                <item android:color="#5B4BD5" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- White Code Symbol < / > -->
+    <!-- Left Bracket < -->
+    <path
+        android:pathData="M 47,46.5 L 43,54 L 47,61.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+
+    <!-- Slash / -->
+    <path
+        android:pathData="M 56.5,44.5 L 51.5,63.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- Right Bracket > -->
+    <path
+        android:pathData="M 61,46.5 L 65,54 L 61,61.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+
 </vector>

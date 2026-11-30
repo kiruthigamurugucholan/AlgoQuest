@@ -10,9 +10,11 @@ import com.example.myapplication.viewmodel.LearningResourceUiState
 import com.example.myapplication.viewmodel.LearningResourceViewModel
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,6 +44,42 @@ class LearningResourceTest {
         assertEquals("quick_sort", LearningResourceRepository.normalizeTopicQuery("quick-sort"))
         assertEquals("bfs", LearningResourceRepository.normalizeTopicQuery("  BFS  "))
         assertEquals("dynamic_programming", LearningResourceRepository.normalizeTopicQuery("Dynamic   Programming!"))
+    }
+
+    @Test
+    fun testArraysMemoryAliasMapping() {
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("arrays_memory"))
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("Arrays & Memory"))
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("  arrays_memory  "))
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("Arrays_Memory"))
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("arrays"))
+        assertEquals("array", LearningResourceRepository.normalizeTopicQuery("Array"))
+    }
+
+    @Test
+    fun testCanonicalAndAliasTopicSlugsPreserved() {
+        assertEquals("binary_search", LearningResourceRepository.normalizeTopicQuery("binary_search"))
+        assertEquals("binary_search", LearningResourceRepository.normalizeTopicQuery("Binary Search"))
+        assertEquals("merge_sort", LearningResourceRepository.normalizeTopicQuery("merge_sort"))
+        assertEquals("merge_sort", LearningResourceRepository.normalizeTopicQuery("mergesort"))
+        assertEquals("merge_sort", LearningResourceRepository.normalizeTopicQuery("Merge Sort"))
+        assertEquals("bubble_sort", LearningResourceRepository.normalizeTopicQuery("bubble_sort"))
+        assertEquals("bubble_sort", LearningResourceRepository.normalizeTopicQuery("Bubble Sort"))
+        assertEquals("quick_sort", LearningResourceRepository.normalizeTopicQuery("quick_sort"))
+        assertEquals("quick_sort", LearningResourceRepository.normalizeTopicQuery("quicksort"))
+        assertEquals("bfs", LearningResourceRepository.normalizeTopicQuery("bfs"))
+        assertEquals("bfs", LearningResourceRepository.normalizeTopicQuery("breadth_first_search"))
+        assertEquals("dfs", LearningResourceRepository.normalizeTopicQuery("dfs"))
+        assertEquals("dfs", LearningResourceRepository.normalizeTopicQuery("depth_first_search"))
+        assertEquals("dynamic_programming", LearningResourceRepository.normalizeTopicQuery("dp"))
+        assertEquals("greedy_algorithm", LearningResourceRepository.normalizeTopicQuery("greedy"))
+        assertEquals("hash_table", LearningResourceRepository.normalizeTopicQuery("hashmap"))
+        assertEquals("hash_table", LearningResourceRepository.normalizeTopicQuery("hash_map"))
+        assertEquals("linked_list", LearningResourceRepository.normalizeTopicQuery("linked_lists"))
+        assertEquals("stack", LearningResourceRepository.normalizeTopicQuery("stacks"))
+        assertEquals("queue", LearningResourceRepository.normalizeTopicQuery("queues"))
+        assertEquals("tree", LearningResourceRepository.normalizeTopicQuery("trees"))
+        assertEquals("binary_tree", LearningResourceRepository.normalizeTopicQuery("binary_trees"))
     }
 
     @Test
@@ -281,5 +319,187 @@ class LearningResourceTest {
         assertNotNull(graph)
         assertEquals("Graph", graph!!.name)
         assertEquals("Data Structures", graph.category)
+    }
+
+    @Test
+    fun testCuratedLessonDeserializationAllElevenSections() {
+        val curatedFile = File("C:/xampp/htdocs/algoquest_backend/curated_content/binary_search.json")
+        assertTrue("Curated binary_search.json should exist on disk", curatedFile.exists())
+        val rawJson = curatedFile.readText()
+
+        val type = object : TypeToken<ApiResponse<LearningResourceData>>() {}.type
+        val apiEnvelopeJson = """
+            {
+              "success": true,
+              "message": "Curated learning resource loaded.",
+              "data": {
+                "cached": false,
+                "resource": $rawJson
+              }
+            }
+        """.trimIndent()
+
+        val parsed: ApiResponse<LearningResourceData> = Gson().fromJson(apiEnvelopeJson, type)
+        assertTrue(parsed.success)
+        assertNotNull(parsed.data)
+
+        val res = parsed.data!!.resource
+        assertEquals("binary_search", res.topicSlug)
+        assertEquals("Binary Search", res.topic)
+        assertEquals("Searching", res.category)
+        assertFalse(res.fromCache)
+
+        val curated = res.curatedLesson
+        assertNotNull("curated_lesson field should not be null", curated)
+
+        // Section 1: Introduction
+        val intro = curated!!.introduction
+        assertNotNull(intro)
+        assertTrue(intro!!.definition.contains("efficient algorithm"))
+        assertTrue(intro.whyUseful.contains("Linear Search"))
+        assertTrue(intro.prerequisite.contains("sorted in ascending order"))
+
+        // Section 2: Real-Life Analogy
+        val analogy = curated.realLifeAnalogy
+        assertNotNull(analogy)
+        assertEquals("Finding a Word in a Printed Dictionary", analogy!!.title)
+        assertTrue(analogy.scenario.contains("1,000-page printed dictionary"))
+        assertTrue(analogy.explanation.contains("Pencil"))
+
+        // Section 3: How It Works
+        val howItWorks = curated.howItWorks
+        assertNotNull(howItWorks)
+        assertTrue(howItWorks!!.variables.containsKey("low"))
+        assertTrue(howItWorks.variables.containsKey("high"))
+        assertTrue(howItWorks.variables.containsKey("mid"))
+        assertTrue(howItWorks.rangeHalving.contains("approximately half"))
+
+        // Section 4: Step-by-Step Example
+        val stepExample = curated.stepByStepExample
+        assertNotNull(stepExample)
+        assertEquals(listOf(10, 20, 30, 40, 50, 60, 70), stepExample!!.array)
+        assertEquals(50, stepExample.target)
+        assertEquals(3, stepExample.iterations.size)
+
+        val it1 = stepExample.iterations[0]
+        assertEquals(1, it1.iterationNumber)
+        assertEquals(0, it1.low)
+        assertEquals(6, it1.high)
+        assertEquals(3, it1.mid)
+        assertEquals(40, it1.middleValue)
+        assertTrue(it1.comparison.contains("40 < 50"))
+        assertTrue(it1.decision.contains("Eliminate indices 0 through 3"))
+
+        val it3 = stepExample.iterations[2]
+        assertEquals(3, it3.iterationNumber)
+        assertEquals(4, it3.mid)
+        assertEquals(50, it3.middleValue)
+        assertTrue(it3.decision.contains("Target found"))
+        assertTrue(stepExample.finalResult.contains("Target 50 found at index 4"))
+
+        // Section 5: Pseudocode
+        val pseudo = curated.pseudocode
+        assertNotNull(pseudo)
+        assertTrue(pseudo!!.code.contains("FUNCTION binary_search"))
+        assertTrue(pseudo.explanation.contains("low <= high"))
+
+        // Section 6: Python Implementation
+        val py = curated.pythonImplementation
+        assertNotNull(py)
+        assertTrue(py!!.code.contains("def binary_search(arr, target):"))
+        assertTrue(py.code.contains("mid = low + (high - low) // 2"))
+        assertTrue(py.lineByLineExplanation.size >= 5)
+
+        // Section 7: Example Output
+        val exOut = curated.exampleOutput
+        assertNotNull(exOut)
+        assertTrue(exOut!!.demonstrationCode.contains("binary_search(numbers, 50)"))
+        assertNotNull(exOut.targetFoundExample)
+        assertEquals(50, exOut.targetFoundExample!!.target)
+        assertEquals("Searching for 50: Index 4", exOut.targetFoundExample!!.output)
+        assertNotNull(exOut.targetNotFoundExample)
+        assertEquals(25, exOut.targetNotFoundExample!!.target)
+        assertEquals("Searching for 25: Index -1", exOut.targetNotFoundExample!!.output)
+
+        // Section 8: Complexity Analysis
+        val comp = curated.complexityAnalysis
+        assertNotNull(comp)
+        val tc = comp!!.timeComplexity
+        assertNotNull(tc)
+        assertEquals("O(1)", tc!!.bestCase)
+        assertEquals("O(log n)", tc.averageCase)
+        assertEquals("O(log n)", tc.worstCase)
+        assertTrue(tc.worstCaseExplanation.contains("floor(log2(n)) + 1"))
+        assertTrue(tc.whyLogarithmic.contains("floor(log2(n)) + 1"))
+
+        val sc = comp.spaceComplexity
+        assertNotNull(sc)
+        assertEquals("O(1)", sc!!.auxiliarySpace)
+        assertTrue(sc.spaceExplanation.contains("pointer variables"))
+
+        // Section 9: Advantages and Limitations
+        val advLim = curated.advantagesAndLimitations
+        assertNotNull(advLim)
+        assertTrue(advLim!!.advantages.size >= 3)
+        assertTrue(advLim.limitations.size >= 2)
+        assertTrue(advLim.advantages.any { it.contains("O(log n)") })
+        assertTrue(advLim.limitations.any { it.contains("no correctness guarantee") })
+
+        // Section 10: Key Takeaways
+        assertTrue(curated.keyTakeaways.size >= 5)
+        assertTrue(curated.keyTakeaways.any { it.contains("approximately half") })
+        assertTrue(curated.keyTakeaways.any { it.contains("floor(log2(n)) + 1") })
+
+        // Section 11: Practice Questions
+        val pq = curated.practiceQuestions
+        assertNotNull(pq)
+        assertEquals(2, pq!!.easy.size)
+        assertEquals(2, pq.medium.size)
+        assertEquals(1, pq.easy[0].questionNumber)
+        assertEquals(2, pq.easy[1].questionNumber)
+        assertTrue(pq.easy[1].question.contains("no correctness guarantee"))
+        assertEquals(3, pq.medium[0].questionNumber)
+        assertEquals(4, pq.medium[1].questionNumber)
+    }
+
+    @Test
+    fun testExistingScrapedPayloadWithoutCuratedLessonStillDeserializes() {
+        val legacyJson = """
+            {
+              "id": 99,
+              "topic_slug": "bubble_sort",
+              "topic": "Bubble Sort",
+              "category": "Sorting",
+              "title": "Bubble sort",
+              "description": "Simple comparison sort.",
+              "headings": ["Overview"],
+              "content": ["Swaps adjacent elements."],
+              "important_points": ["O(n^2) worst case"],
+              "source_name": "Wikipedia",
+              "source_url": "https://en.wikipedia.org/wiki/Bubble_sort",
+              "from_cache": true
+            }
+        """.trimIndent()
+
+        val parsed = Gson().fromJson(legacyJson, LearningResourceDto::class.java)
+        assertEquals(99, parsed.id)
+        assertEquals("bubble_sort", parsed.topicSlug)
+        assertTrue(parsed.fromCache)
+        assertNull("curated_lesson should safely be null for legacy scraped resources", parsed.curatedLesson)
+    }
+
+    @Test
+    fun testFormatResourcePreservesCuratedLesson() {
+        val curatedFile = File("C:/xampp/htdocs/algoquest_backend/curated_content/binary_search.json")
+        val rawJson = curatedFile.readText()
+        val original = Gson().fromJson(rawJson, LearningResourceDto::class.java)
+
+        assertNotNull(original.curatedLesson)
+        val formatted = LearningResourceTextFormatter.formatResource(original)
+
+        assertNotNull("Text formatter must preserve curatedLesson", formatted.curatedLesson)
+        assertEquals(original.curatedLesson!!.introduction!!.definition, formatted.curatedLesson!!.introduction!!.definition)
+        assertEquals(3, formatted.curatedLesson!!.stepByStepExample!!.iterations.size)
+        assertEquals(2, formatted.curatedLesson!!.practiceQuestions!!.easy.size)
     }
 }
