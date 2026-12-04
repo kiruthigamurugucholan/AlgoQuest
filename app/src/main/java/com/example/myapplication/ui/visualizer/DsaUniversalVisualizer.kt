@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.myapplication.data.model.visualizer.DsaVisualizerScenario
 import com.example.myapplication.data.model.visualizer.DsaVisualizerStep
 import com.example.myapplication.data.model.visualizer.DsaVizType
+import com.example.myapplication.data.visualizer.DsaStepExplanationMapper
 import com.example.myapplication.data.visualizer.DsaVisualizationRegistry
 import com.example.myapplication.ui.theme.AlgoTheme
 import com.example.myapplication.ui.visualizer.components.ArrayVisualizerView
@@ -492,6 +493,75 @@ fun DsaUniversalVisualizer(
                 Text(
                     text = "${playbackSpeed}x",
                     style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Cyan)
+                )
+            }
+        }
+
+        // 7b. Step-by-Step Educational Explanation Card
+        val explanation = remember(subtopicId, currentStep) {
+            DsaStepExplanationMapper.explain(subtopicId, currentStep)
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(CodeBg)
+                .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Step ${currentStepIdx + 1} of ${steps.size}",
+                    style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Cyan)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Purple.copy(alpha = 0.18f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = currentStep.actionType,
+                        style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = PurpleSoft)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "What happened?",
+                    style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = TextPrimary)
+                )
+                Text(
+                    text = explanation.what,
+                    style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextSecondary)
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Why did it happen?",
+                    style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = TextPrimary)
+                )
+                Text(
+                    text = explanation.why,
+                    style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextSecondary)
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Key takeaway",
+                    style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = Gold)
+                )
+                Text(
+                    text = explanation.takeaway,
+                    style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 17.sp, color = TextMuted)
                 )
             }
         }

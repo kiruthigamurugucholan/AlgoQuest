@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModelProvider
 import com.example.myapplication.data.remote.TokenManager
+import com.example.myapplication.data.quest.DailyQuestCatalog
+import com.example.myapplication.data.quest.DailyQuestProgressManager
 import com.example.myapplication.data.repository.AdventureRoadmapRepository
 import com.example.myapplication.data.repository.DsaLessonContentRepository
 import com.example.myapplication.ui.theme.AlgoTheme
@@ -148,6 +150,10 @@ class MainActivity : ComponentActivity() {
                     var currentQuizTopicSlug by rememberSaveable { mutableStateOf<String?>(null) }
                     var currentQuizDifficulty by rememberSaveable { mutableStateOf<String?>(null) }
                     var previousScreenBeforeQuiz by rememberSaveable { mutableIntStateOf(11) }
+                    val questProgressManager = remember { DailyQuestProgressManager(applicationContext) }
+                    var activeDailyQuest by remember { mutableStateOf(questProgressManager.getTodaysQuest()) }
+                    var dailyQuestProgress by remember { mutableStateOf(questProgressManager.getProgress(activeDailyQuest.questId)) }
+                    var isDailyQuestMode by remember { mutableStateOf(false) }
                     var aiQuery by rememberSaveable { mutableStateOf("") }
                     var previousScreenBeforeSettings by rememberSaveable { mutableIntStateOf(7) }
                     var pendingResetToken by rememberSaveable { mutableStateOf<String?>(null) }
@@ -538,7 +544,50 @@ class MainActivity : ComponentActivity() {
                                 screen = 9
                                 coroutineScope.launch { pagerState.animateScrollToPage(3) }
                             },
-                            onSelectTab = ::onSelectTab
+                            onSelectTab = ::onSelectTab,
+                            questActionLabel = if (isDailyQuestMode) "Continue to Visualizer" else null,
+                            onQuestAction = if (isDailyQuestMode) {
+                                {
+                                    dailyQuestProgress = questProgressManager.markLearnCompleted(activeDailyQuest.questId)
+                                    currentResourceTopic = null
+                                    currentSubtopicId = activeDailyQuest.visualizerSubtopicId
+                                    visualizerViewModel.selectTopic(activeDailyQuest.visualizerSubtopicId)
+                                    screen = 8
+                                    coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                                }
+                            } else null
+                        )
+                        20 -> DailyQuestIntroScreen(
+                            quest = activeDailyQuest,
+                            progress = dailyQuestProgress,
+                            onOpenHistory = {
+                                screen = 22
+                            },
+                            onBack = {
+                                isDailyQuestMode = false
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                            },
+                            onStartLearning = {
+                                currentResourceTopic = activeDailyQuest.learningTopicId
+                                previousScreenBeforeResources = 20
+                                screen = 16
+                            }
+                        )
+                        21 -> DailyQuestCompletionScreen(
+                            quest = activeDailyQuest,
+                            progress = dailyQuestProgress,
+                            onReturnHome = {
+                                isDailyQuestMode = false
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                            }
+                        )
+                        22 -> DailyQuestHistoryScreen(
+                            history = questProgressManager.getHistory(),
+                            onBack = {
+                                screen = 20
+                            }
                         )
                         17 -> QuizHubScreen(
                             quizViewModel = quizViewModel,
@@ -574,8 +623,11 @@ class MainActivity : ComponentActivity() {
                                             dashboardViewModel = dashboardViewModel,
                                             profileViewModel = profileViewModel,
                                             onContinueQuest = {
-                                                screen = 8
-                                                coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                                                val todaysQuest = questProgressManager.getTodaysQuest()
+                                                activeDailyQuest = todaysQuest
+                                                dailyQuestProgress = questProgressManager.markIntroViewed(todaysQuest.questId)
+                                                isDailyQuestMode = true
+                                                screen = 20
                                             },
                                             onQuestMap = {
                                                 screen = 10
@@ -652,7 +704,16 @@ class MainActivity : ComponentActivity() {
                                                 coroutineScope.launch { pagerState.animateScrollToPage(3) }
                                             },
                                             onSelectTab = ::onSelectTab,
-                                            showBottomBar = false
+                                            showBottomBar = false,
+                                            questMode = isDailyQuestMode,
+                                            onQuestComplete = if (isDailyQuestMode) {
+                                                {
+                                                    dailyQuestProgress = questProgressManager.markVisualizeCompleted(activeDailyQuest.questId)
+                                                    if (dailyQuestProgress.questCompleted) {
+                                                        screen = 21
+                                                    }
+                                                }
+                                            } else null
                                         )
                                         3 -> QuestAiChatScreen(
                                             viewModel = aiChatViewModel,

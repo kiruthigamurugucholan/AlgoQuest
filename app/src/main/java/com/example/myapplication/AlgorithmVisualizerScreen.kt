@@ -95,7 +95,9 @@ fun AlgorithmVisualizerScreen(
     onBack: () -> Unit = {},
     onAskAi: (query: String) -> Unit = {},
     onSelectTab: (Int) -> Unit = {},
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    questMode: Boolean = false,
+    onQuestComplete: (() -> Unit)? = null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vm = viewModel ?: remember {
@@ -109,13 +111,14 @@ fun AlgorithmVisualizerScreen(
     }
 
     val vmSubtopicId by vm.selectedSubtopicId.collectAsState()
-    val activeSubtopicId = subtopicId ?: vmSubtopicId ?: "search_binary"
+    val activeSubtopicId = vmSubtopicId ?: subtopicId ?: "search_binary"
     val currentScenario = remember(activeSubtopicId) {
         DsaVisualizationRegistry.getScenarioForSubtopic(activeSubtopicId)
     }
     val isLegacy = activeSubtopicId.lowercase() in listOf(
         "search_binary", "binary-search", "sort_bubble", "bubble-sort", "array_two_pointers", "two-pointers"
     )
+    var isUniversalLabCompleted by remember(activeSubtopicId) { mutableStateOf(false) }
 
     val selectedAlgIdx by vm.selectedAlg.collectAsState()
     val currentLanguage by vm.currentLanguage.collectAsState()
@@ -280,8 +283,15 @@ fun AlgorithmVisualizerScreen(
                 // Dedicated Topic-Specific Interactive Visualization
                 DsaUniversalVisualizer(
                     subtopicId = activeSubtopicId,
+                    isLabCompleted = isUniversalLabCompleted,
                     onCompleteLab = {
-                        vm.completeVisualizerActivity(activeSubtopicId)
+                        if (!isUniversalLabCompleted) {
+                            vm.completeVisualizerActivity(activeSubtopicId)
+                            isUniversalLabCompleted = true
+                        }
+                        if (questMode) {
+                            onQuestComplete?.invoke()
+                        }
                     }
                 )
 
@@ -619,7 +629,112 @@ fun AlgorithmVisualizerScreen(
                 }
             }
 
-            // Main Dynamic Execution Canvas
+            // Trace Results Card (shown when Run & Trace executes alongside DsaUniversalVisualizer)
+            if (currentScenario != null && frames.isNotEmpty()) {
+                val traceShape = RoundedCornerShape(16.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(traceShape)
+                        .background(CardBg)
+                        .border(1.dp, Cyan.copy(alpha = 0.35f), traceShape)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Trace Results",
+                            style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Cyan)
+                        )
+                        Text(
+                            text = "Step ${currentStepIdx + 1} of ${frames.size} • Line ${currentFrame.activeLineNumber}",
+                            style = TextStyle(fontFamily = Mono, fontSize = 11.5.sp, color = TextMuted)
+                        )
+                    }
+
+                    Text(
+                        text = currentFrame.description,
+                        style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp, color = TextPrimary)
+                    )
+
+                    if (currentFrame.variables.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            currentFrame.variables.forEach { (k, v) ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(CodeBg)
+                                        .border(1.dp, BorderColor, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "$k = $v",
+                                        style = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = Gold)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(CodeBg)
+                                .border(1.dp, BorderColor, RoundedCornerShape(10.dp))
+                                .clickable(enabled = currentStepIdx > 0) { vm.stepPrev() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Prev Step",
+                                style = TextStyle(
+                                    fontFamily = Inter,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = if (currentStepIdx > 0) TextPrimary else TextMuted
+                                )
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(CodeBg)
+                                .border(1.dp, BorderColor, RoundedCornerShape(10.dp))
+                                .clickable(enabled = currentStepIdx < frames.size - 1) { vm.stepNext() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Next Step",
+                                style = TextStyle(
+                                    fontFamily = Inter,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = if (currentStepIdx < frames.size - 1) Cyan else TextMuted
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Main Dynamic Execution Canvas (only shown if no DsaUniversalVisualizer scenario exists)
+            if (currentScenario == null) {
             val vizShape = RoundedCornerShape(20.dp)
             Column(
                 modifier = Modifier
@@ -874,6 +989,7 @@ fun AlgorithmVisualizerScreen(
                     }
                 }
             }
+            }
 
             // Complexity Metrics Card
             Row(
@@ -939,6 +1055,53 @@ fun AlgorithmVisualizerScreen(
                     )
                 }
                 IconCanvas(14.dp) { d -> drawChevronRight(d, textSecondary) }
+            }
+        }
+
+        if (questMode && onQuestComplete != null) {
+            val totalSteps = vm.getCurrentSteps().size
+            val isVisualizationFinished = if (currentScenario != null) {
+                isUniversalLabCompleted
+            } else {
+                totalSteps > 0 && currentStepIdx >= totalSteps - 1
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AlgoTheme.colors.cardBg)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (isVisualizationFinished) {
+                                Brush.horizontalGradient(listOf(Color(0xFF059669), Color(0xFF10B981)))
+                            } else {
+                                Brush.horizontalGradient(listOf(Color(0xFF334155), Color(0xFF475569)))
+                            }
+                        )
+                        .then(if (isVisualizationFinished) Modifier.clickable(onClick = onQuestComplete) else Modifier),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isVisualizationFinished) {
+                            "Complete Quest"
+                        } else if (currentScenario != null) {
+                            "Step through & tap Complete Visualizer Lab"
+                        } else {
+                            "Step to the end (${currentStepIdx + 1}/$totalSteps) to complete quest"
+                        },
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    )
+                }
             }
         }
 

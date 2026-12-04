@@ -97,7 +97,9 @@ fun LearningResourcesScreen(
     initialTopic: String? = null,
     onBack: () -> Unit = {},
     onAskAi: (query: String) -> Unit = {},
-    onSelectTab: (Int) -> Unit = {}
+    onSelectTab: (Int) -> Unit = {},
+    questActionLabel: String? = null,
+    onQuestAction: (() -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
 
@@ -474,6 +476,35 @@ fun LearningResourcesScreen(
 
             // Extra clearance spacer so bottom content never crowds or hides behind the floating bottom bar
             Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        if (questActionLabel != null && onQuestAction != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AlgoTheme.colors.cardBg)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF6C5CE7), Color(0xFF00D2FF))))
+                        .clickable(onClick = onQuestAction),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = questActionLabel,
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                            color = Color.White
+                        )
+                    )
+                }
+            }
         }
 
         // Shared Bottom Navigation Bar (unchanged design)
