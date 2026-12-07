@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgoQuest — AI-Powered DSA Learning & Interactive Visualization Web App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0F1220;
+            --card-bg: #1A1F36;
+            --active-card-bg: #25213E;
+            --code-bg: #121526;
+            --text-primary: #F4F6FF;
+            --text-secondary: #C3CBE2;
+            --text-muted: #98A2C0;
+            --cyan: #00D2FF;
+            --purple: #6C5CE7;
+            --purple-soft: #B5A7FF;
+            --green: #2ECC71;
+            --gold: #FFB84D;
+            --border-col: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* --- Header & Navigation --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 2.5rem;
+            background: rgba(26, 31, 54, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-col);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #A29BFE, #6C5CE7, #5B4BD5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 16px rgba(108, 92, 231, 0.4);
+        }
+
+        .brand-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 1.8rem;
+        }
+
+        nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+        }
+
+        nav a:hover {
+            color: var(--cyan);
+        }
+
+        .badge {
+            background: rgba(108, 92, 231, 0.15);
+            color: var(--purple-soft);
+            padding: 0.3rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            border: 1px solid rgba(181, 167, 255, 0.3);
+        }
+
+        .btn {
+            background: var(--purple);
+            color: white;
+            padding: 0.6rem 1.4rem;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: #5B4BD5;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-col);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- Container Layout --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* --- Hero Section --- */
+        .hero {
+            text-align: center;
+            padding: 4rem 1rem 3rem;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(0, 210, 255, 0.1);
+            color: var(--cyan);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 3.2rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #F4F6FF 0%, #C3CBE2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 680px;
+            margin: 0 auto 2rem;
+        }
+
+        .hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* --- Section Header --- */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            margin-top: 2.5rem;
+        }
+
+        .section-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* --- Visualizer Box --- */
+        .viz-card {
+            background: var(--active-card-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 20px;
+            padding: 1.8rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .viz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .array-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 180px;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 16.px;
+            border: 1px solid var(--border-col);
+            margin-bottom: 1.5rem;
+            gap: 0.5rem;
+        }
+
+        .array-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            gap: 0.4rem;
+        }
+
+        .pointer-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            height: 18px;
+            color: var(--gold);
+        }
+
+        .array-box {
+            width: 100%;
+            height: 52px;
+            border-radius: 8px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--border-col);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .array-box.mid {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+        }
+
+        .array-box.eliminated {
+            opacity: 0.3;
+            background: #23283E;
+        }
+
+        .array-box.found {
+            background: var(--green);
+            color: #000;
+            border-color: var(--green);
+        }
+
+        .index-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .step-desc {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-col);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .viz-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .ctrl-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-col);
+            color: var(--text-primary);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: var(--purple);
+            border-color: var(--purple);
+        }
+
+        .ctrl-btn.play {
+            width: 52px;
+            height: 52px;
+            background: var(--purple);
+        }
+
+        /* --- Code Trace Box --- */
+        .code-box {
+            background: var(--code-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-col);
+            padding: 1.2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            margin-top: 1.5rem;
+        }
+
+        .code-line {
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        .code-line.active {
+            background: rgba(108, 92, 231, 0.3);
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        /* --- Features & Chapter Cards Grid --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 16px;
+            padding: 1.4rem;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--purple-soft);
+        }
+
+        .card-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(0, 210, 255, 0.1);
+            color: var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+        }
+
+        .card p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        /* --- AI Ally Chat Box --- */
+        .chat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 320px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .msg-ai {
+            background: var(--active-card-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 16px;
+            padding: 1rem;
+            max-width: 85%;
+        }
+
+        .msg-user {
+            background: var(--purple);
+            border-radius: 16px;
+            padding: 1rem;
+            max-width: 80%;
+            align-self: flex-end;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--code-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .chat-input:focus {
+            border-color: var(--purple);
+        }
+
+        /* --- Footer --- */
+        footer {
+            border-top: 1px solid var(--border-col);
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--cyan);
+            text-decoration: none;
+        }
+
+        /* --- Auth Modal --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 18, 32, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 420px;
+            padding: 2rem;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            background: var(--code-bg);
+            border: 1px solid var(--border-col);
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            border-color: var(--purple);
+        }
+
+        /* Responsiveness */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.2rem; }
+            header { padding: 1rem; }
+            nav a:not(.btn) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Header -->
+    <header>
+        <a href="#" class="brand">
+            <div class="brand-icon">&lt;/&gt;</div>
+            <span class="brand-title">AlgoQuest</span>
+        </a>
+        <nav>
+            <a href="#visualizer">Visualizer</a>
+            <a href="#roadmap">Roadmap</a>
+            <a href="#ai-chat">Quest AI</a>
+            <span class="badge">LVL 08 · 2,450 XP</span>
+            <button class="btn btn-outline" onclick="openAuthModal('login')">Log In</button>
+            <button class="btn" onclick="openAuthModal('register')">Create Account</button>
+        </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <div class="container">
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-tag">LEARN • BUILD • LEVEL UP</div>
+            <h1>Algorithms that finally click.</h1>
+            <p>Don't just read code — watch it execute. Interactive algorithm visualizers, an AI tutor, and gamified progress designed to turn DSA into a daily adventure.</p>
+            <div class="hero-buttons">
+                <a href="#visualizer" class="btn">Launch Web Visualizer Lab</a>
+                <button class="btn btn-outline" onclick="openAuthModal('register')">Start Free Quest</button>
+            </div>
+        </section>
+
+        <!-- Web Visualizer Lab -->
+        <section id="visualizer">
+            <div class="section-header">
+                <h2 class="section-title">Interactive Visualizer Lab</h2>
+                <span class="badge" style="color: var(--cyan);">LIVE BINARY SEARCH TRACE</span>
+            </div>
+
+            <div class="viz-card">
+                <div class="viz-header">
+                    <div>
+                        <strong style="color: var(--gold); font-family: 'JetBrains Mono', monospace;">Target: 23</strong>
+                    </div>
+                    <span id="step-counter" style="font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--text-muted);">Step 1 of 7</span>
+                </div>
+
+                <!-- Array Visualizer Bars -->
+                <div class="array-container" id="array-bars">
+                    <!-- Dynamic rendering via JavaScript -->
+                </div>
+
+                <!-- Step Description Box -->
+                <div class="step-desc" id="step-desc">
+                    <span style="color: var(--cyan);">✨</span>
+                    <span id="desc-text">Initial state: target = 23. Set low = 0 (val 2), high = 9 (val 91).</span>
+                </div>
+
+                <!-- Controls -->
+                <div class="viz-controls">
+                    <button class="ctrl-btn" onclick="resetViz()">↺</button>
+                    <button class="ctrl-btn" onclick="prevStep()">⏮</button>
+                    <button class="ctrl-btn play" id="play-btn" onclick="togglePlay()">▶</button>
+                    <button class="ctrl-btn" onclick="nextStep()">⏭</button>
+                </div>
+
+                <!-- Code Trace Highlight -->
+                <div class="code-box">
+                    <div class="code-line" id="line-0">fun binarySearch(arr: IntArray, target: Int): Int {</div>
+                    <div class="code-line" id="line-1">    var low = 0; var high = arr.size - 1</div>
+                    <div class="code-line" id="line-2">    while (low &lt;= high) {</div>
+                    <div class="code-line" id="line-3">        val mid = low + (high - low) / 2</div>
+                    <div class="code-line" id="line-4">        if (arr[mid] == target) return mid</div>
+                    <div class="code-line" id="line-5">        else if (arr[mid] &lt; target) low = mid + 1</div>
+                    <div class="code-line" id="line-6">        else high = mid - 1</div>
+                    <div class="code-line" id="line-7">    }</div>
+                    <div class="code-line" id="line-8">    return -1</div>
+                    <div class="code-line" id="line-9">}</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quest AI Chat Section -->
+        <section id="ai-chat">
+            <div class="section-header">
+                <h2 class="section-title">Quest AI Ally Assistant</h2>
+                <span class="badge">POWERED BY QUEST AI</span>
+            </div>
+
+            <div class="chat-card">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="msg-ai">
+                        <strong style="color: var(--purple-soft); display: block; margin-bottom: 0.3rem;">Quest AI</strong>
+                        Hey Explorer! I'm Quest AI, your personal DSA learning ally. Ask me anything — from binary search intuition to space complexity proofs!
+                    </div>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" class="chat-input" id="chat-input" placeholder="Ask Quest AI a question about algorithms..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                    <button class="btn" onclick="sendChatMessage()">Ask AI</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Roadmap Chapters Grid -->
+        <section id="roadmap">
+            <div class="section-header">
+                <h2 class="section-title">Learning Path Roadmap</h2>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-icon">01</div>
+                    <h3>Arrays & Memory</h3>
+                    <p>Contiguous memory layout, index calculation, and linear traversal patterns.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">02</div>
+                    <h3>Two Pointers & Sliding Window</h3>
+                    <p>In-place linear search optimization and sub-array window mechanics.</p>
+                </div>
+                <div class="card" style="border-color: var(--purple);">
+                    <div class="card-icon" style="background: rgba(108, 92, 231, 0.2); color: var(--purple-soft);">03</div>
+                    <h3>Searching Algorithms</h3>
+                    <p>Master O(log N) Binary Search, Ternary Search, and index bounds.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">04</div>
+                    <h3>Sorting & Divide/Conquer</h3>
+                    <p>Bubble Sort, QuickSort, and MergeSort step-by-step execution.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">05</div>
+                    <h3>Linked Lists & Pointers</h3>
+                    <p>Dynamic singly & doubly linked lists, pointer manipulation, and cycle detection.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">06</div>
+                    <h3>Trees & Binary Search Trees</h3>
+                    <p>Hierarchical tree structures, BST invariants, and tree traversals.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2024 <strong>AlgoQuest</strong> — Built with PHP, MySQL & Jetpack Compose.</p>
+        <p style="margin-top: 0.5rem;">
+            GitHub: <a href="https://github.com/kiruthigamurugucholan/AlgoQuest-web-app" target="_blank">AlgoQuest-web-app</a> |
+            REST API: <code>/api/index.php</code>
+        </p>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal-card">
+            <h2 id="modal-title" style="font-family: 'Poppins', sans-serif; margin-bottom: 1.2rem;">Log In to AlgoQuest</h2>
+            <div class="form-group" id="name-group" style="display: none;">
+                <label>Your Name</label>
+                <input type="text" class="form-input" id="auth-name" placeholder="Alex Morgan">
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" class="form-input" id="auth-email" placeholder="alex.morgan@email.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" class="form-input" id="auth-password" placeholder="At least 8 characters">
+            </div>
+            <div id="auth-msg" style="color: var(--cyan); font-size: 0.85rem; margin-bottom: 1rem;"></div>
+            <button class="btn" style="width: 100%;" onclick="submitAuth()" id="auth-submit-btn">Log In</button>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 0.8rem;" onclick="closeAuthModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Interactive JavaScript -->
+    <script>
+        // Array Visualizer Logic
+        const arrayData = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91];
+        const target = 23;
+
+        const steps = [
+            { low: 0, high: 9, mid: 4, line: 1, desc: "Initial state: target = 23. Set low = 0 (val 2), high = 9 (val 91)." },
+            { low: 0, high: 9, mid: 4, line: 3, desc: "Calculate mid = (0 + 9) / 2 = 4 (value 16). Compare 16 with 23." },
+            { low: 0, high: 9, mid: 4, line: 5, desc: "16 < 23: Target is in right half. Set low = mid + 1 = 5." },
+            { low: 5, high: 9, mid: 7, line: 3, desc: "New range [5..9]. Calculate mid = (5 + 9) / 2 = 7 (value 56)." },
+            { low: 5, high: 9, mid: 7, line: 6, desc: "56 > 23: Target is in left half. Set high = mid - 1 = 6." },
+            { low: 5, high: 6, mid: 5, line: 3, desc: "New range [5..6]. Calculate mid = (5 + 6) / 2 = 5 (value 23)." },
+            { low: 5, high: 6, mid: 5, line: 4, desc: "23 == 23! Target found at index 5 in 3 steps!", found: true }
+        ];
+
+        let currentStep = 0;
+        let playInterval = null;
+
+        function renderVisualizer() {
+            const container = document.getElementById('array-bars');
+            const step = steps[currentStep];
+            container.innerHTML = '';
+
+            arrayData.forEach((val, idx) => {
+                const col = document.createElement('div');
+                col.className = 'array-col';
+
+                let pointerText = '';
+                if (idx === step.mid && idx === step.low && idx === step.high) pointerText = 'L M H';
+                else if (idx === step.mid) pointerText = 'M';
+                else if (idx === step.low) pointerText = 'L';
+                else if (idx === step.high) pointerText = 'H';
+
+                const pointerEl = document.createElement('div');
+                pointerEl.className = 'pointer-label';
+                pointerEl.textContent = pointerText;
+
+                const box = document.createElement('div');
+                box.className = 'array-box';
+                if (step.found && idx === step.mid) box.classList.add('found');
+                else if (idx === step.mid) box.classList.add('mid');
+                else if (idx < step.low || idx > step.high) box.classList.add('eliminated');
+
+                box.textContent = val;
+
+                const indexEl = document.createElement('div');
+                indexEl.className = 'index-label';
+                indexEl.textContent = '[' + idx + ']';
+
+                col.appendChild(pointerEl);
+                col.appendChild(box);
+                col.appendChild(indexEl);
+                container.appendChild(col);
+            });
+
+            document.getElementById('step-counter').textContent = `Step ${currentStep + 1} of ${steps.length}`;
+            document.getElementById('desc-text').textContent = step.desc;
+
+            // Update code line highlight
+            for (let i = 0; i <= 9; i++) {
+                const el = document.getElementById('line-' + i);
+                if (el) el.classList.remove('active');
+            }
+            const activeLine = document.getElementById('line-' + step.line);
+            if (activeLine) activeLine.classList.add('active');
+        }
+
+        function nextStep() {
+            if (currentStep < steps.length - 1) {
+                currentStep++;
+                renderVisualizer();
+            } else {
+                pauseViz();
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                renderVisualizer();
+            }
+        }
+
+        function resetViz() {
+            pauseViz();
+            currentStep = 0;
+            renderVisualizer();
+        }
+
+        function togglePlay() {
+            if (playInterval) {
+                pauseViz();
+            } else {
+                document.getElementById('play-btn').textContent = '⏸';
+                playInterval = setInterval(() => {
+                    if (currentStep < steps.length - 1) {
+                        nextStep();
+                    } else {
+                        pauseViz();
+                    }
+                }, 1600);
+            }
+        }
+
+        function pauseViz() {
+            if (playInterval) {
+                clearInterval(playInterval);
+                playInterval = null;
+                document.getElementById('play-btn').textContent = '▶';
+            }
+        }
+
+        // Initialize visualizer on load
+        renderVisualizer();
+
+        // AI Chat Web Function
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const chatContainer = document.getElementById('chat-messages');
+
+            // User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'msg-user';
+            userMsg.textContent = query;
+            chatContainer.appendChild(userMsg);
+            input.value = '';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            // AI Reply
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'msg-ai';
+                let replyText = "Binary Search operates on sorted arrays in O(log N) time complexity by eliminating half of the search space every single comparison step!";
+                if (query.toLowerCase().includes("log")) {
+                    replyText = "O(log N) time means for 1,000,000 items, binary search takes AT MOST 20 comparisons! Formula: 2^k = N -> k = log2(N)";
+                }
+                aiMsg.innerHTML = `<strong style="color: var(--purple-soft); display: block; margin-bottom: 0.3rem;">Quest AI</strong>${replyText}`;
+                chatContainer.appendChild(aiMsg);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }, 800);
+        }
+
+        // Auth Modal Logic
+        let authMode = 'login';
+        function openAuthModal(mode) {
+            authMode = mode;
+            document.getElementById('auth-modal').style.display = 'flex';
+            document.getElementById('modal-title').textContent = mode === 'register' ? 'Create Your Account' : 'Log In to AlgoQuest';
+            document.getElementById('name-group').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('auth-submit-btn').textContent = mode === 'register' ? 'Create Account' : 'Log In';
+            document.getElementById('auth-msg').textContent = '';
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').style.display = 'none';
+        }
+
+        function submitAuth() {
+            const email = document.getElementById('auth-email').value;
+            const msg = document.getElementById('auth-msg');
+            msg.textContent = `Welcome to AlgoQuest! Authenticated as ${email}`;
+            setTimeout(() => {
+                closeAuthModal();
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
