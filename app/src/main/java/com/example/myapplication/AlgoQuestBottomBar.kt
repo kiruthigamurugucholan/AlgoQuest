@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -246,6 +248,23 @@ fun AlgoQuestBottomBar(
         contentAlignment = Alignment.BottomCenter
     ) {
         // Main Floating Glass Shell
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val containerBrush = if (isDark) {
+            Brush.linearGradient(colors = listOf(Color(0xFF222846), NavContainerBg, Color(0xFF15192E)))
+        } else {
+            Brush.linearGradient(colors = listOf(Color(0xFFFFFFFF), Color(0xFFF8FAFF), Color(0xFFFFFFFF)))
+        }
+        val containerBorderBrush = if (isDark) {
+            Brush.horizontalGradient(listOf(Purple.copy(alpha = 0.6f), Cyan.copy(alpha = 0.5f), Purple.copy(alpha = 0.6f)))
+        } else {
+            Brush.horizontalGradient(listOf(Purple.copy(alpha = 0.25f), Cyan.copy(alpha = 0.25f), Purple.copy(alpha = 0.25f)))
+        }
+        val activePillColor = if (isDark) ActivePillBg else Color(0xFFEDE9FE)
+        val activePillBorder = if (isDark) PurpleSoft.copy(alpha = 0.45f) else Purple.copy(alpha = 0.35f)
+        val unselectedColor = if (isDark) TextMuted else Color(0xFF334155)
+        val selectedIconColor = if (isDark) Cyan else Purple
+        val selectedLabelColor = if (isDark) PurpleSoft else Purple
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -289,22 +308,16 @@ fun AlgoQuestBottomBar(
                     )
                 }
                 .shadow(
-                    elevation = 20.dp,
+                    elevation = if (isDark) 20.dp else 12.dp,
                     shape = containerShape,
                     ambientColor = Purple,
                     spotColor = Cyan
                 )
                 .clip(containerShape)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(Color(0xFF222846), NavContainerBg, Color(0xFF15192E))
-                    )
-                )
+                .background(containerBrush)
                 .border(
                     width = 1.5.dp,
-                    brush = Brush.horizontalGradient(
-                        listOf(Purple.copy(alpha = 0.6f), Cyan.copy(alpha = 0.5f), Purple.copy(alpha = 0.6f))
-                    ),
+                    brush = containerBorderBrush,
                     shape = containerShape
                 )
                 .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -324,10 +337,10 @@ fun AlgoQuestBottomBar(
                     .offset(x = pillOffsetX)
                     .size(width = pillWidth, height = pillHeight)
                     .clip(pillShape)
-                    .background(ActivePillBg)
+                    .background(activePillColor)
                     .border(
                         width = 1.dp,
-                        color = PurpleSoft.copy(alpha = 0.45f),
+                        color = activePillBorder,
                         shape = pillShape
                     )
             )
@@ -341,17 +354,21 @@ fun AlgoQuestBottomBar(
                 NavTabItem(
                     label = "Home",
                     selected = currentPreviewTab == 0,
+                    selectedLabelColor = selectedLabelColor,
+                    unselectedLabelColor = unselectedColor,
                     onClick = { onSelectTab(0) },
                     modifier = Modifier.weight(1f)
-                ) { d, active -> drawHomeIcon(d, if (active) Cyan else TextMuted) }
+                ) { d, active -> drawHomeIcon(d, if (active) selectedIconColor else unselectedColor) }
 
                 // Tab 1: Map
                 NavTabItem(
                     label = "Map",
                     selected = currentPreviewTab == 1,
+                    selectedLabelColor = selectedLabelColor,
+                    unselectedLabelColor = unselectedColor,
                     onClick = { onSelectTab(1) },
                     modifier = Modifier.weight(1f)
-                ) { d, active -> drawMapIcon(d, if (active) Cyan else TextMuted) }
+                ) { d, active -> drawMapIcon(d, if (active) selectedIconColor else unselectedColor) }
 
                 // Tab 2: Visualizer Lab (Featured Central Hub)
                 CenterOrbTabItem(
@@ -364,17 +381,21 @@ fun AlgoQuestBottomBar(
                 NavTabItem(
                     label = "AI Ally",
                     selected = currentPreviewTab == 3,
+                    selectedLabelColor = selectedLabelColor,
+                    unselectedLabelColor = unselectedColor,
                     onClick = { onSelectTab(3) },
                     modifier = Modifier.weight(1f)
-                ) { d, active -> drawSparkles(d, if (active) Cyan else TextMuted) }
+                ) { d, active -> drawSparkles(d, if (active) selectedIconColor else unselectedColor) }
 
                 // Tab 4: Profile
                 NavTabItem(
                     label = "Profile",
                     selected = currentPreviewTab == 4,
+                    selectedLabelColor = selectedLabelColor,
+                    unselectedLabelColor = unselectedColor,
                     onClick = { onSelectTab(4) },
                     modifier = Modifier.weight(1f)
-                ) { d, active -> drawUserIcon(d, if (active) Cyan else TextMuted) }
+                ) { d, active -> drawUserIcon(d, if (active) selectedIconColor else unselectedColor) }
             }
         }
     }
@@ -384,6 +405,8 @@ fun AlgoQuestBottomBar(
 private fun NavTabItem(
     label: String,
     selected: Boolean,
+    selectedLabelColor: Color,
+    unselectedLabelColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: DrawScope.(Float, Boolean) -> Unit
@@ -415,7 +438,7 @@ private fun NavTabItem(
                     fontFamily = Inter,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 9.5.sp,
-                    color = if (selected) PurpleSoft else TextMuted
+                    color = if (selected) selectedLabelColor else unselectedLabelColor
                 ),
                 maxLines = 1
             )
