@@ -55,6 +55,7 @@ import com.example.myapplication.viewmodel.DashboardViewModel
 import com.example.myapplication.viewmodel.LearningResourceViewModel
 import com.example.myapplication.viewmodel.LearningViewModel
 import com.example.myapplication.viewmodel.ProfileViewModel
+import com.example.myapplication.viewmodel.PuzzleViewModel
 import com.example.myapplication.viewmodel.QuizViewModel
 import com.example.myapplication.viewmodel.VisualizerViewModel
 import kotlinx.coroutines.launch
@@ -132,6 +133,7 @@ class MainActivity : ComponentActivity() {
                         AiChatViewModel.Factory(application)
                     )[AiChatViewModel::class.java]
                     val learningResourceViewModel = viewModelProvider[LearningResourceViewModel::class.java]
+                    val puzzleViewModel = viewModelProvider[PuzzleViewModel::class.java]
 
                     // Navigation Screen indices:
                     // 0 = Splash, 1 = Onboarding, 2 = Visualize Intro, 3 = AI Ally Intro,
@@ -263,6 +265,10 @@ class MainActivity : ComponentActivity() {
                                 if (previousScreenBeforeLesson == 10) {
                                     coroutineScope.launch { pagerState.animateScrollToPage(1) }
                                 }
+                            }
+                            screen == 19 -> {
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
                             }
                             screen == 17 -> {
                                 screen = 7
@@ -433,6 +439,14 @@ class MainActivity : ComponentActivity() {
                                 aiQuery = "Explain ${topicName ?: "Searching Algorithms and Divide & Conquer"}"
                                 screen = 9
                                 coroutineScope.launch { pagerState.animateScrollToPage(3) }
+                            },
+                            onSelectTab = ::onSelectTab
+                        )
+                        19 -> PuzzleScreen(
+                            viewModel = puzzleViewModel,
+                            onBack = {
+                                screen = 7
+                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
                             },
                             onSelectTab = ::onSelectTab
                         )
@@ -652,6 +666,9 @@ class MainActivity : ComponentActivity() {
                                             onOpenVisualizer = {
                                                 screen = 8
                                                 coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                                            },
+                                            onOpenPuzzles = {
+                                                screen = 19
                                             },
                                             onOpenSettings = {
                                                 previousScreenBeforeSettings = 7

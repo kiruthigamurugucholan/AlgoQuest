@@ -84,6 +84,7 @@ fun HomeScreen(
     onAskAi: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenVisualizer: () -> Unit = {},
+    onOpenPuzzles: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onSelectTab: (Int) -> Unit = {},
     showBottomBar: Boolean = true
@@ -669,6 +670,13 @@ fun HomeScreen(
                 iconTint = gold,
                 onClick = onOpenVisualizer
             ) { d -> drawLab(d, gold) }
+
+            PathCard(
+                title = "Algorithm Puzzles",
+                subtitle = "Learn & solve Insertion Sort step by step",
+                iconTint = purpleSoft,
+                onClick = onOpenPuzzles
+            ) { d -> drawSparkles(d, purpleSoft) }
 
             PathCard(
                 title = "Your next breakthrough?",

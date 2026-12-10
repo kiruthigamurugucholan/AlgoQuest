@@ -364,12 +364,25 @@ class VisualizerViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onArrayInputChanged(text: String) {
         _customArrayInput.value = text
-        _inputError.value = null
+        invalidateVisualization()
     }
 
     fun onTargetInputChanged(text: String) {
         _customTargetInput.value = text
-        _inputError.value = null
+        invalidateVisualization()
+    }
+
+    private fun invalidateVisualization() {
+        pause()
+        _executionFrames.value = emptyList()
+        _currentStepIdx.value = 0
+        val res = InputValidator.validate(
+            _customArrayInput.value,
+            _customTargetInput.value,
+            getAlgorithmType(),
+            autoSortIfRequired = true
+        )
+        _inputError.value = (res as? ValidationResult.Error)?.message
     }
 
     fun applyCustomInput() {

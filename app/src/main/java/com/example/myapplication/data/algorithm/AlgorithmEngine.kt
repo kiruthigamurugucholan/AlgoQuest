@@ -52,25 +52,40 @@ object InputValidator {
         autoSortIfRequired: Boolean = true
     ): ValidationResult {
         if (arrayInput.isBlank()) {
-            return ValidationResult.Error("Please enter comma-separated numbers.")
+            return ValidationResult.Error("Please enter comma-separated numbers (e.g. 5, 10, 7, 9).")
         }
 
-        val parts = arrayInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size < MIN_ELEMENTS) {
-            return ValidationResult.Error("Please enter at least $MIN_ELEMENTS numbers (e.g. 2, 5, 8).")
+        val rawParts = arrayInput.split(",")
+        if (rawParts.first().trim().isEmpty()) {
+            return ValidationResult.Error("Remove the leading comma.")
         }
-        if (parts.size > MAX_ELEMENTS) {
-            return ValidationResult.Error("Maximum of $MAX_ELEMENTS numbers allowed for clear visualization.")
+        if (rawParts.last().trim().isEmpty()) {
+            return ValidationResult.Error("Remove the trailing comma.")
+        }
+
+        val parts = rawParts.map { it.trim() }
+        if (parts.any { it.isEmpty() }) {
+            return ValidationResult.Error("Empty value between commas is not allowed.")
         }
 
         val parsedArray = mutableListOf<Int>()
         for (part in parts) {
+            if (part.contains(Regex("\\s"))) {
+                return ValidationResult.Error("Values must be separated by commas, not spaces (e.g. 5, 10, 7, 9).")
+            }
             val num = part.toIntOrNull()
                 ?: return ValidationResult.Error("'$part' is not a valid integer.")
             if (num < MIN_VAL || num > MAX_VAL) {
                 return ValidationResult.Error("Values must be between $MIN_VAL and $MAX_VAL.")
             }
             parsedArray.add(num)
+        }
+
+        if (parsedArray.size < MIN_ELEMENTS) {
+            return ValidationResult.Error("Please enter at least $MIN_ELEMENTS numbers (e.g. 2, 5, 8).")
+        }
+        if (parsedArray.size > MAX_ELEMENTS) {
+            return ValidationResult.Error("Maximum of $MAX_ELEMENTS numbers allowed for clear visualization.")
         }
 
         // Validate target for Binary Search and Two Pointers
