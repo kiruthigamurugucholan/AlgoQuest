@@ -33,7 +33,50 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         "search_linear" to "Linear Search",
         "search_binary" to "Binary Search",
         "search_jump" to "Jump Search",
-        "search_interpolation" to "Interpolation Search"
+        "search_interpolation" to "Interpolation Search",
+        "string_traversal" to "String Traversal",
+        "string_reversal" to "String Reversal",
+        "string_palindrome" to "String Palindrome",
+        "string_anagram" to "String Anagram",
+        "string_pattern_matching" to "Pattern Matching",
+        "ll_singly" to "Singly Linked List",
+        "ll_doubly" to "Doubly Linked List",
+        "ll_circular" to "Circular Linked List",
+        "ll_insertion_deletion" to "LL Insert/Delete",
+        "ll_reversal" to "LL Reversal",
+        "stack_operations" to "Stack Ops",
+        "stack_push_pop" to "Stack Pointer",
+        "stack_infix_postfix" to "Infix → Postfix",
+        "stack_balanced_parentheses" to "Balanced Brackets",
+        "stack_applications" to "Next Greater",
+        "queue_simple" to "Simple Queue",
+        "queue_circular" to "Circular Queue",
+        "queue_priority" to "Priority Queue",
+        "queue_deque" to "Deque",
+        "rec_intro" to "Recursion Intro",
+        "rec_factorial" to "Factorial",
+        "rec_fibonacci" to "Fibonacci",
+        "rec_binary_search" to "Rec Binary Search",
+        "rec_tower_of_hanoi" to "Tower of Hanoi",
+        "tree_binary" to "Binary Tree",
+        "tree_bst" to "BST Search",
+        "tree_traversal" to "Tree BFS",
+        "tree_inorder" to "Inorder (LNR)",
+        "tree_preorder" to "Preorder (NLR)",
+        "tree_postorder" to "Postorder (LRN)",
+        "tree_avl" to "AVL Rotation",
+        "graph_representation" to "Adjacency List",
+        "graph_bfs" to "Graph BFS",
+        "graph_dfs" to "Graph DFS",
+        "graph_shortest_path" to "Shortest Path",
+        "graph_dijkstra" to "Dijkstra",
+        "graph_mst" to "Kruskal MST",
+        "adv_greedy" to "Fractional Knapsack",
+        "adv_dp" to "Dynamic Programming",
+        "adv_backtracking" to "4-Queens",
+        "adv_divide_conquer" to "D&C Merge",
+        "adv_hashing" to "Hashing & Chaining",
+        "adv_heap_pq" to "Binary Heap"
     )
     private val _selectedAlgId = MutableStateFlow("insertion-sort")
     val selectedAlgId: StateFlow<String> = _selectedAlgId.asStateFlow()
@@ -158,6 +201,42 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             "search_binary" -> InsertionSortPuzzleEngine.generateBinarySearchOperations(input, 7)
             "search_jump" -> InsertionSortPuzzleEngine.generateJumpSearchOperations(input, 7)
             "search_interpolation" -> InsertionSortPuzzleEngine.generateInterpolationSearchOperations(input, 7)
+            "ll_singly" -> InsertionSortPuzzleEngine.generateSinglyLinkedListOperations(input)
+            "ll_doubly" -> InsertionSortPuzzleEngine.generateDoublyLinkedListOperations(input)
+            "ll_circular" -> InsertionSortPuzzleEngine.generateCircularLinkedListOperations(input)
+            "ll_insertion_deletion" -> InsertionSortPuzzleEngine.generateLinkedListInsertionDeletionOperations(input)
+            "ll_reversal" -> InsertionSortPuzzleEngine.generateLinkedListReversalOperations(input)
+            "stack_operations" -> InsertionSortPuzzleEngine.generateStackOperations(input)
+            "stack_push_pop" -> InsertionSortPuzzleEngine.generateStackPushPopOperations(input)
+            "stack_applications" -> InsertionSortPuzzleEngine.generateNextGreaterElementOperations(input)
+            "queue_simple" -> InsertionSortPuzzleEngine.generateSimpleQueueOperations(input)
+            "queue_circular" -> InsertionSortPuzzleEngine.generateCircularQueueOperations(input)
+            "queue_priority" -> InsertionSortPuzzleEngine.generatePriorityQueueOperations(input)
+            "queue_deque" -> InsertionSortPuzzleEngine.generateDequeOperations(input)
+            "rec_intro" -> InsertionSortPuzzleEngine.generateRecursionIntroOperations(input.firstOrNull() ?: 3)
+            "rec_factorial" -> InsertionSortPuzzleEngine.generateFactorialOperations(input.firstOrNull() ?: 4)
+            "rec_fibonacci" -> InsertionSortPuzzleEngine.generateFibonacciOperations(input.firstOrNull() ?: 4)
+            "rec_binary_search" -> InsertionSortPuzzleEngine.generateRecursiveBinarySearchOperations(input, 12)
+            "rec_tower_of_hanoi" -> InsertionSortPuzzleEngine.generateTowerOfHanoiOperations(input.firstOrNull() ?: 3)
+            "tree_binary" -> InsertionSortPuzzleEngine.generateBinaryTreeAnatomyOperations(input)
+            "tree_bst" -> InsertionSortPuzzleEngine.generateBstSearchOperations(input, 15)
+            "tree_traversal" -> InsertionSortPuzzleEngine.generateTreeLevelOrderOperations(input)
+            "tree_inorder" -> InsertionSortPuzzleEngine.generateTreeInorderOperations(input)
+            "tree_preorder" -> InsertionSortPuzzleEngine.generateTreePreorderOperations(input)
+            "tree_postorder" -> InsertionSortPuzzleEngine.generateTreePostorderOperations(input)
+            "tree_avl" -> InsertionSortPuzzleEngine.generateAvlRightRotationOperations(input)
+            "graph_representation" -> InsertionSortPuzzleEngine.generateGraphRepresentationOperations(input)
+            "graph_bfs" -> InsertionSortPuzzleEngine.generateGraphBfsOperations()
+            "graph_dfs" -> InsertionSortPuzzleEngine.generateGraphDfsOperations()
+            "graph_shortest_path" -> InsertionSortPuzzleEngine.generateGraphShortestPathOperations(4)
+            "graph_dijkstra" -> InsertionSortPuzzleEngine.generateDijkstraOperations()
+            "graph_mst" -> InsertionSortPuzzleEngine.generateKruskalMstOperations()
+            "adv_greedy" -> InsertionSortPuzzleEngine.generateFractionalKnapsackOperations()
+            "adv_dp" -> InsertionSortPuzzleEngine.generateDpOperations(input.firstOrNull() ?: 5)
+            "adv_backtracking" -> InsertionSortPuzzleEngine.generateFourQueensOperations()
+            "adv_divide_conquer" -> InsertionSortPuzzleEngine.generateDivideConquerMergeOperations(input)
+            "adv_hashing" -> InsertionSortPuzzleEngine.generateHashingOperations(input)
+            "adv_heap_pq" -> InsertionSortPuzzleEngine.generateBinaryHeapArrayOperations(input)
             else -> InsertionSortPuzzleEngine.generateOperations(input)
         }
     }
@@ -252,6 +331,67 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun generatePuzzles() {
+        if (_selectedAlgId.value == "string_traversal" ||
+            _selectedAlgId.value == "string_reversal" ||
+            _selectedAlgId.value == "string_palindrome" ||
+            _selectedAlgId.value == "stack_infix_postfix" ||
+            _selectedAlgId.value == "stack_balanced_parentheses"
+        ) {
+            val text = _arrayInput.value.trim()
+            if (text.isEmpty() || text.length > 16) {
+                _inputError.value = if (text.isEmpty()) "Please enter a non-empty string (e.g. HELLO)." else "Maximum 16 characters."
+                _cards.value = emptyList()
+                _workingArray.value = emptyList()
+                return
+            }
+            _inputError.value = null
+            val generated = when (_selectedAlgId.value) {
+                "string_traversal" -> InsertionSortPuzzleEngine.generateStringTraversalOperations(text)
+                "string_reversal" -> InsertionSortPuzzleEngine.generateStringReversalOperations(text)
+                "stack_infix_postfix" -> InsertionSortPuzzleEngine.generateInfixToPostfixOperations(text)
+                "stack_balanced_parentheses" -> InsertionSortPuzzleEngine.generateBalancedParenthesesOperations(text)
+                else -> InsertionSortPuzzleEngine.generateStringPalindromeOperations(text)
+            }
+            _cards.value = generated
+            _currentIndex.value = 0
+            _workingArray.value = generated.firstOrNull()?.array ?: emptyList()
+            _feedback.value = PuzzleFeedback.None
+            _showHint.value = false
+            _attempts.value = 0
+            _score.value = 0
+            _isCompleted.value = generated.isEmpty()
+            _stepUnlocked.value = false
+            return
+        }
+        if (_selectedAlgId.value == "string_anagram" || _selectedAlgId.value == "string_pattern_matching") {
+            val parts = _arrayInput.value.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size != 2) {
+                _inputError.value = if (_selectedAlgId.value == "string_pattern_matching") {
+                    "Enter text and pattern separated by a comma (e.g. ABABCABAB, ABAB)."
+                } else {
+                    "Enter two strings separated by a comma (e.g. LISTEN, SILENT)."
+                }
+                _cards.value = emptyList()
+                _workingArray.value = emptyList()
+                return
+            }
+            _inputError.value = null
+            val generated = if (_selectedAlgId.value == "string_pattern_matching") {
+                InsertionSortPuzzleEngine.generateStringPatternMatchingOperations(parts[0], parts[1])
+            } else {
+                InsertionSortPuzzleEngine.generateStringAnagramOperations(parts[0], parts[1])
+            }
+            _cards.value = generated
+            _currentIndex.value = 0
+            _workingArray.value = generated.firstOrNull()?.array ?: emptyList()
+            _feedback.value = PuzzleFeedback.None
+            _showHint.value = false
+            _attempts.value = 0
+            _score.value = 0
+            _isCompleted.value = generated.isEmpty()
+            _stepUnlocked.value = false
+            return
+        }
         val res = InputValidator.validate(_arrayInput.value, null, AlgorithmType.BUBBLE_SORT, autoSortIfRequired = false)
         when (res) {
             is ValidationResult.Error -> {

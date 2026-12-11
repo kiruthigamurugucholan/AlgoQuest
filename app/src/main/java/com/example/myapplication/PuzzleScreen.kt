@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,8 +93,23 @@ fun PuzzleScreen(
     val challengeCompleted by viewModel.challengeCompleted.collectAsState()
 
     var stage by remember { mutableIntStateOf(1) } // 1: Learn, 2: Puzzles, 3: Challenge
+    var isCatalogueOpen by remember { mutableStateOf(false) }
+    var expandedCatId by remember { mutableStateOf("sorting") }
     var selectedDragIdx by remember { mutableIntStateOf(-1) }
     var selectedChallengeDragIdx by remember { mutableIntStateOf(-1) }
+
+    val availableMap = remember { viewModel.availableAlgorithms.toMap() }
+    val idMap = remember {
+        mapOf(
+            "sort_insertion" to "insertion-sort",
+            "sort_bubble" to "bubble-sort",
+            "sort_selection" to "selection-sort",
+            "sort_merge" to "merge-sort",
+            "sort_quick" to "quick-sort",
+            "sort_heap" to "heap-sort",
+            "sort_counting" to "counting-sort"
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -136,21 +152,105 @@ fun PuzzleScreen(
                 )
             }
 
-            // Algorithm Selector: Insertion Sort | Bubble Sort | Selection Sort
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Collapsible Category-Based Puzzle Catalogue (12 DSA Categories)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CardBg)
+                    .border(1.dp, Color(0xFF303853), RoundedCornerShape(14.dp))
+                    .padding(12.dp)
             ) {
-                viewModel.availableAlgorithms.forEach { (id, label) ->
-                    Box(
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selectedAlgId == id) Cyan.copy(alpha = 0.2f) else CardBg)
-                            .border(1.dp, if (selectedAlgId == id) Cyan else Color(0xFF303853), RoundedCornerShape(10.dp))
-                            .clickable { viewModel.selectAlgorithm(id) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .fillMaxWidth()
+                            .clickable { isCatalogueOpen = !isCatalogueOpen },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(label, color = if (selectedAlgId == id) Cyan else TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Puzzle Catalogue", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = availableMap[selectedAlgId] ?: selectedAlgId,
+                                color = TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = if (isCatalogueOpen) "Hide ▲" else "Browse 12 Categories ▼",
+                            color = PurpleLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (isCatalogueOpen) {
+                        com.example.myapplication.data.repository.DsaTopicCatalogueRepository.categories.forEach { cat ->
+                            val subs = com.example.myapplication.data.repository.DsaTopicCatalogueRepository.subtopics
+                                .filter { it.categoryId == cat.id }
+                            val isCatOpen = expandedCatId == cat.id
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Bg)
+                                    .border(1.dp, Color(0xFF303853), RoundedCornerShape(10.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { expandedCatId = if (isCatOpen) "" else cat.id },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${cat.name} (${subs.size})",
+                                        color = if (isCatOpen) Cyan else TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (isCatOpen) "−" else "+",
+                                        color = PurpleLight,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (isCatOpen) {
+                                    subs.forEach { sub ->
+                                        val genId = idMap[sub.id] ?: sub.id
+                                        val isAvailable = availableMap.containsKey(genId)
+                                        val isSelected = selectedAlgId == genId
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (isSelected) Purple else Color.Transparent)
+                                                .clickable(enabled = isAvailable) {
+                                                    viewModel.selectAlgorithm(genId)
+                                                    isCatalogueOpen = false
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                                        ) {
+                                            Text(
+                                                text = sub.title,
+                                                color = when {
+                                                    isSelected -> Color.White
+                                                    isAvailable -> TextSecondary
+                                                    else -> TextMuted.copy(alpha = 0.5f)
+                                                },
+                                                fontSize = 12.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -200,6 +300,49 @@ fun PuzzleScreen(
                             "search_binary" -> "What is Binary Search?" to "Binary Search requires a sorted array. It compares the middle element with the target and halves the search range each step. Best: O(1), Average/Worst: O(log n)."
                             "search_jump" -> "What is Jump Search?" to "Jump Search requires a sorted array. It jumps ahead by √n blocks until it passes the target, then linearly scans the block. Time: O(√n), Space: O(1)."
                             "search_interpolation" -> "What is Interpolation Search?" to "Interpolation Search estimates the probe position using low and high values in a sorted array. Avg (uniform): O(log log n), Worst: O(n)."
+                            "string_traversal" -> "What is String Traversal?" to "String Traversal visits each character sequentially from index 0 to n - 1. Time: O(n), Auxiliary Space: O(1)."
+                            "string_reversal" -> "What is String Reversal?" to "String Reversal uses two pointers (left at 0, right at n - 1) and swaps characters inward until they meet. Time: O(n), Space: O(1) in-place."
+                            "string_palindrome" -> "What is String Palindrome?" to "A palindrome reads the same forward and backward. Two pointers compare characters inward from 0 and n - 1. Time: O(n), Auxiliary Space: O(1)."
+                            "string_anagram" -> "What is String Anagram?" to "Two strings are anagrams if they have identical character frequencies regardless of order. Count and compare frequencies (case-sensitive). Time: O(n), Space: O(k)."
+                            "string_pattern_matching" -> "What is String Pattern Matching?" to "Naive Pattern Matching aligns a pattern of length m at each index 0..n-m in text of length n, comparing characters left to right. Time: O(n × m), Auxiliary Space: O(1)."
+                            "ll_singly" -> "What is a Singly Linked List?" to "A Singly Linked List stores nodes with data and a next pointer. Traversal starts at head and follows next until NULL. Time: O(n), Space: O(1)."
+                            "ll_doubly" -> "What is a Doubly Linked List?" to "A Doubly Linked List stores data, prev, and next pointers, supporting forward (head → tail) and backward (tail → head) traversal. Time: O(n), Space: O(1)."
+                            "ll_circular" -> "What is a Circular Linked List?" to "A Circular Linked List links the last node back to head. Traversal starts at head and stops when returning to head. Time: O(n), Space: O(1)."
+                            "ll_insertion_deletion" -> "What is LL Insertion & Deletion?" to "Linked List Insertion and Deletion rewire next pointers without shifting elements. Head: O(1), Middle/Tail: O(n)."
+                            "ll_reversal" -> "What is Iterative LL Reversal?" to "Iterative Reversal uses prev (NULL), current (head), and next pointers to reverse each link in-place. Time: O(n), Auxiliary Space: O(1)."
+                            "stack_operations" -> "What are Stack Operations?" to "A Stack is LIFO (Last In, First Out). PUSH adds to TOP, POP removes TOP, and PEEK reads TOP in O(1) time."
+                            "stack_push_pop" -> "What is Push & Pop Pointer Mechanics?" to "TOP tracks the top index (-1 when empty). PUSH increments TOP; POP decrements TOP."
+                            "stack_infix_postfix" -> "What is Infix to Postfix?" to "Converts infix expressions (e.g. A+B*C) to postfix using an operator stack based on precedence in O(n) time."
+                            "stack_balanced_parentheses" -> "What is Balanced Parentheses?" to "Pushes opening brackets (, {, [ and pops matching ), }, ]. Balanced if all match and stack ends empty. Time: O(n), Space: O(n)."
+                            "stack_applications" -> "What is Next Greater Element?" to "Uses a monotonic decreasing stack to find the first greater element to the right for each element (or -1). Time: O(n), Space: O(n)."
+                            "queue_simple" -> "What is a Simple Queue?" to "A Simple Queue is FIFO: ENQUEUE adds at REAR, DEQUEUE removes from FRONT, and PEEK reads FRONT in O(1) time."
+                            "queue_circular" -> "What is a Circular Queue?" to "A Circular Queue wraps around using (ptr + 1) % capacity to reuse freed slots. Empty: size == 0, Full: size == capacity."
+                            "queue_priority" -> "What is a Priority Queue?" to "Removes elements by priority (smaller number = higher priority, FIFO tie-breaking). Array-based extraction/peek takes O(n) time."
+                            "queue_deque" -> "What is a Deque?" to "A Double-Ended Queue supports insert/delete at both FRONT and REAR using (REAR + 1) % capacity and (FRONT - 1 + capacity) % capacity."
+                            "rec_intro" -> "What is Recursion?" to "Recursion solves a problem by calling itself on smaller inputs until reaching a Base Case, pushing and popping stack frames."
+                            "rec_factorial" -> "What is Factorial Recursion?" to "Computes n! = n × (n - 1)! down to base case 0! = 1, then unwinds the stack."
+                            "rec_fibonacci" -> "What is Fibonacci Recursion?" to "Computes F(n) = F(n - 1) + F(n - 2) with F(0) = 0, F(1) = 1 in a branching call tree."
+                            "rec_binary_search" -> "What is Recursive Binary Search?" to "Passes updated low and high bounds on the call stack, halving the sorted range each frame."
+                            "rec_tower_of_hanoi" -> "What is Tower of Hanoi?" to "Moves 3 disks from Peg A to Peg C using Peg B in 7 moves without placing a larger disk on a smaller one."
+                            "tree_binary" -> "What is a Binary Tree?" to "A Binary Tree has a root, internal nodes, leaves, and at most 2 children per node. Height (in nodes) is the longest root-to-leaf path."
+                            "tree_bst" -> "What is BST Search?" to "A Binary Search Tree keeps smaller values left and larger values right, enabling O(h) search."
+                            "tree_traversal" -> "What is Level-Order BFS?" to "Uses a queue to visit tree nodes level by level from left to right in O(n) time."
+                            "tree_inorder" -> "What is Inorder Traversal?" to "Visits Left → Node → Right (LNR). On a BST, it produces sorted output."
+                            "tree_preorder" -> "What is Preorder Traversal?" to "Visits Node → Left → Right (NLR) in top-down order."
+                            "tree_postorder" -> "What is Postorder Traversal?" to "Visits Left → Right → Node (LRN) in bottom-up order."
+                            "tree_avl" -> "What is AVL Right Rotation?" to "Fixes a Left-Left imbalance (BF = +2) by rotating right to restore balance."
+                            "graph_representation" -> "What is an Adjacency List?" to "Stores each vertex with its list of neighbors. Undirected edges appear in both lists. Space: O(V + E)."
+                            "graph_bfs" -> "What is Graph BFS?" to "Uses a queue and visited set to explore vertices level by level. Time: O(V + E), Space: O(V)."
+                            "graph_dfs" -> "What is Graph DFS?" to "Explores as deep as possible along each branch before backtracking. Time: O(V + E), Space: O(V)."
+                            "graph_shortest_path" -> "What is Unweighted Shortest Path?" to "Uses BFS with parent pointers to reconstruct the minimum-edge path from source to destination."
+                            "graph_dijkstra" -> "What is Dijkstra's Algorithm?" to "Finds shortest paths with non-negative weights using greedy min-distance selection and edge relaxation."
+                            "graph_mst" -> "What is Kruskal's MST?" to "Sorts edges by weight and uses Union-Find to add edges without cycles until V - 1 edges are chosen."
+                            "adv_greedy" -> "What is Fractional Knapsack?" to "Sorts items by descending value/weight ratio, taking whole items and a fraction of the next item."
+                            "adv_dp" -> "What is Dynamic Programming?" to "Stores overlapping subproblem results in a bottom-up table (Fibonacci & 0/1 Knapsack) to avoid recomputation."
+                            "adv_backtracking" -> "What is 4-Queens Backtracking?" to "Places 4 queens on a 4×4 board, pruning column/diagonal conflicts and backtracking."
+                            "adv_divide_conquer" -> "What is Divide & Conquer?" to "Splits an array recursively into halves and merges sorted subarrays in O(n log n) time."
+                            "adv_hashing" -> "What is Hashing & Chaining?" to "Maps keys via key % tableSize and resolves collisions with linked-list chaining."
+                            "adv_heap_pq" -> "What is a Binary Heap Array?" to "Stores a heap in a flat array with parent=(i-1)/2, left=2i+1, right=2i+2."
                             else -> "What is Insertion Sort?" to "Insertion Sort builds a sorted portion one element at a time by picking a key, comparing leftward, shifting larger elements right, and inserting the key."
                         }
                         Text(learnHeading, color = Cyan, fontSize = 14.sp, fontWeight = FontWeight.Bold)
