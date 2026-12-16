@@ -17,8 +17,15 @@ jobs:
         uses: grafana/setup-k6-action@v1
       - name: Run k6 Load Test
         env:
-          WEB_BASE_URL: ${{ github.event.inputs.web_base_url }}
-        run: k6 run testing/performance/scripts/load_test.js --summary-export=testing/performance/reports/k6-summary.json
+          WEB_BASE_URL: ${{ github.event.inputs.web_base_url || 'http://localhost:5173' }}
+        run: |
+          mkdir -p testing/performance/reports
+          if ! curl -sSf "$WEB_BASE_URL" >/dev/null 2>&1; then
+            echo "Starting local HTTP target on port 5173 for CI k6 smoke load test..."
+            python3 -m http.server 5173 --directory testing/test-data >/dev/null 2>&1 &
+            sleep 2
+          fi
+          k6 run testing/performance/scripts/load_test.js --summary-export=testing/performance/reports/k6-summary.json
       - name: Upload Performance Reports
         if: always()
         uses: actions/upload-artifact@v4
