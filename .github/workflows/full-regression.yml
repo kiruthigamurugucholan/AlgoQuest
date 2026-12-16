@@ -1,0 +1,29 @@
+name: Full Regression Suite
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  validate-excel-and-pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Python QA dependencies
+        run: pip install openpyxl pytest
+      - name: Validate 300-Row Excel Workbook Schema
+        run: |
+          python -c "import openpyxl; wb = openpyxl.load_workbook('testing/test-cases/AlgoQuest_300_Test_Cases.xlsx'); ws = wb['Test Cases']; assert ws.max_row == 301, f'Expected 301 rows, got {ws.max_row}'; assert 'Execution Summary' in wb.sheetnames; print('300-row Excel workbook verified!')"
+      - name: Run Pytest API Suite
+        continue-on-error: true
+        run: pytest testing/api/test_algoquest_api.py --junitxml=testing/reports/api-junit.xml
+      - name: Upload Regression Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-regression-reports
+          path: testing/reports/

@@ -16,6 +16,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Install Security Scanners (Bandit, detect-secrets, pip-audit)
+        run: pip install bandit detect-secrets pip-audit
+      - name: Run Bandit SAST on Python Testing & Scanners
+        continue-on-error: true
+        run: bandit -r testing/ -f json -o testing/security/reports/bandit-report.json
+      - name: Run detect-secrets Scan
+        continue-on-error: true
+        run: detect-secrets scan testing/ > testing/security/reports/secrets-baseline.json
       - name: Run Safe API Security Scanner
         env:
           API_BASE_URL: ${{ github.event.inputs.api_base_url }}
