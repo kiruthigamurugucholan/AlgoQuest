@@ -1,0 +1,28 @@
+name: Security and Vulnerability Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Staging API Base URL'
+        required: false
+        default: 'http://localhost/algoquest_backend'
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Safe API Security Scanner
+        env:
+          API_BASE_URL: ${{ github.event.inputs.api_base_url }}
+        run: python testing/security/scanners/security_scan.py
+      - name: Upload Security Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-reports
+          path: testing/security/reports/

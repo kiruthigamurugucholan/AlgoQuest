@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-12-16T03:06:32.443133+00:00",
+  "target": "http://localhost/algoquest_backend",
+  "results": [
+    {
+      "id": "SEC-001",
+      "check": "Unauthenticated /api/dashboard returns 401",
+      "status": "BLOCKED",
+      "detail": "<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+    },
+    {
+      "id": "SEC-006",
+      "check": "Security headers present",
+      "status": "BLOCKED",
+      "detail": "<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+    }
+  ]
+}

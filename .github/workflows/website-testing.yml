@@ -1,0 +1,32 @@
+name: Website Automated Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      web_base_url:
+        description: 'Target Web URL'
+        required: false
+        default: 'http://localhost:5173'
+
+jobs:
+  playwright-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        working-directory: testing/website
+        run: npm install && npx playwright install --with-deps chromium
+      - name: Run Playwright Tests
+        working-directory: testing/website
+        env:
+          WEB_BASE_URL: ${{ github.event.inputs.web_base_url }}
+        run: npx playwright test
+      - name: Upload Playwright Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-playwright-reports
+          path: testing/reports/
