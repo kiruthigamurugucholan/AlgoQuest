@@ -1,0 +1,9 @@
+{
+  "url": "http://localhost:5173/",
+  "requests": 50,
+  "concurrency": 5,
+  "errors": 0,
+  "avg_ms": 48.1,
+  "p95_ms": 207.08,
+  "rps": 96.19
+}
